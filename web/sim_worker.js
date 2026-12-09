@@ -1,0 +1,63 @@
+// SimC Lab engine worker: one simc command line per message, in the pthreads WebAssembly build.
+// ?wasm=<folder> is where simc.js and simc.wasm.gz live, relative to this script.
+// Emscripten starts its pthread workers from this same script URL (name "em-pthread"); those only load simc.js.
+const WASM = new URL(self.location.href).searchParams.get('wasm') || 'wasm';
+if (self.name === 'em-pthread') importScripts(`${WASM}/simc.js`);
+else {
+  importScripts(`${WASM}/simc.js`);
+  // Static hosts cap file size (Cloudflare Pages 25 MiB), so the 106 MiB wasm ships gzipped and is unpacked here.
+  // A server that already decoded it (Content-Encoding) hands over plain wasm, which starts with "\0asm".
+  async function wasmBytes() {
+    const buf = new Uint8Array(await (await fetch(`${WASM}/simc.wasm.gz`)).arrayBuffer());
+    if (buf[0] !== 0x1f || buf[1] !== 0x8b) return buf.buffer;
+    return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  }
+  self.onmessage = async (ev) => {
+    const { id, profileText, args, outputs } = ev.data;
+    const errLines = [];
+    let outBuf = '', errBuf = '';
+    let lastKey = '', lastIt = -1;
+    const post = (o) => {
+      const key = o.kind + (o.name || '');
+      if (key === lastKey && o.it - lastIt < o.its / 50) return;
+      lastKey = key; lastIt = o.it;
+      self.postMessage(o);
+    };
+    // simc redraws its progress line with \r, so stdout is read char by char to see each redraw.
+    // "Generating Baseline: 1/6 [==>...] 224/1000 ..." and "Generating Profileset: name 3/6 [==>...] 101/10000 ..."
+    const flushOut = (line) => {
+      const p = line.match(/Generating Profileset: (\S+) (\d+)\/(\d+) .*?\]\s*(\d+)\/(\d+)/);
+      if (p) { post({ id, type: 'progress', kind: 'profileset', name: p[1], set: +p[2], sets: +p[3], it: +p[4], its: +p[5] }); return; }
+      const b = line.match(/Generating Baseline: .*?\]\s*(\d+)\/(\d+)/);
+      if (b) post({ id, type: 'progress', kind: 'baseline', it: +b[1], its: +b[2] });
+    };
+    const out = (c) => {
+      if (c === null) return;
+      if (c === 10 || c === 13) { if (outBuf) flushOut(outBuf); outBuf = ''; } else outBuf += String.fromCharCode(c);
+    };
+    const err = (c) => {
+      if (c === null) return;
+      if (c === 10) { errLines.push(errBuf); errBuf = ''; } else if (c !== 13) errBuf += String.fromCharCode(c);
+    };
+    try {
+      const mod = await self.createSimc({
+        locateFile: (p) => `${WASM}/${p}`,
+        instantiateWasm: (imports, ok) => {
+          wasmBytes().then((bytes) => WebAssembly.instantiate(bytes, imports)).then(({ instance, module }) => ok(instance, module));
+          return {};
+        },
+        preRun: [(m) => m.FS.init(null, out, err)],
+      });
+      mod.FS.writeFile('/profile.simc', profileText);
+      const full = args.map((a) => (a === '@profile' ? '/profile.simc' : a));
+      let rc;
+      try { rc = mod.callMain(full); } catch (e) { rc = e && e.status !== undefined ? e.status : String(e); }
+      if (errBuf) errLines.push(errBuf);
+      const files = {};
+      for (const f of outputs || []) { try { files[f] = mod.FS.readFile(f, { encoding: 'utf8' }); } catch { files[f] = null; } }
+      self.postMessage({ id, type: 'done', rc, files, stderr: errLines });
+    } catch (e) {
+      self.postMessage({ id, type: 'done', rc: String(e && e.message || e), files: {}, stderr: errLines });
+    }
+  };
+}

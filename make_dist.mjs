@@ -1,0 +1,49 @@
+// Builds dist/: the SimC Lab page as a static site (Cloudflare Pages layout). Publishes nothing.
+// node make_dist.mjs   then test with: node serve.mjs dist
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { gzipSync } from 'node:zlib';
+
+const HERE = resolve(fileURLToPath(new URL('.', import.meta.url)));
+// The deploy copy uses build-wasm-pub: an engine build from one exact commit, with that commit in SIMC_COMMIT.
+const WEB = join(HERE, 'web'), MT = join(HERE, 'build-wasm-pub'), DIST = join(HERE, 'dist');
+const COMMIT = readFileSync(join(MT, 'SIMC_COMMIT'), 'utf8').trim();
+const CAP = 25 * 1024 * 1024; // Cloudflare Pages per-file limit
+
+const wasm = join(MT, 'simc.wasm'), gz = join(MT, 'simc.wasm.gz');
+if (!existsSync(gz) || statSync(gz).mtimeMs < statSync(wasm).mtimeMs) {
+  writeFileSync(gz, gzipSync(readFileSync(wasm), { level: 9 }));
+  console.log('simc.wasm.gz rebuilt from the current simc.wasm');
+}
+
+rmSync(DIST, { recursive: true, force: true });
+mkdirSync(join(DIST, 'wasm'), { recursive: true });
+mkdirSync(join(DIST, 'profiles'), { recursive: true });
+const html = readFileSync(join(WEB, 'index.html'), 'utf8');
+if (!html.includes('data-wasm="../build-wasm-mt"')) throw new Error('index.html: data-wasm marker not found');
+writeFileSync(join(DIST, 'index.html'), html.replace('data-wasm="../build-wasm-mt"', `data-wasm="wasm" data-simc="arc-dw-rise ${COMMIT.slice(0, 9)}"`));
+for (const f of ['lab.js', 'sim_worker.js']) cpSync(join(WEB, f), join(DIST, f));
+for (const f of readdirSync(join(WEB, 'profiles'))) if (f.endsWith('.simc')) cpSync(join(WEB, 'profiles', f), join(DIST, 'profiles', f));
+cpSync(join(MT, 'simc.js'), join(DIST, 'wasm', 'simc.js'));
+cpSync(gz, join(DIST, 'wasm', 'simc.wasm.gz'));
+// Threads need SharedArrayBuffer, which needs cross-origin isolation on every page and worker.
+writeFileSync(join(DIST, '_headers'), [
+  '/*', '  Cross-Origin-Opener-Policy: same-origin', '  Cross-Origin-Embedder-Policy: require-corp', '  Cross-Origin-Resource-Policy: same-origin',
+  '/wasm/*', '  Cache-Control: public, max-age=86400', '',
+].join('\n'));
+
+let total = 0, bad = 0;
+const walk = (dir) => {
+  for (const f of readdirSync(dir)) {
+    const p = join(dir, f), st = statSync(p);
+    if (st.isDirectory()) { walk(p); continue; }
+    total += st.size;
+    const rel = p.slice(DIST.length + 1).replace(/\\/g, '/');
+    if (st.size > CAP) { bad++; console.log('TOO BIG', rel); }
+    console.log((st.size / 1048576).toFixed(2).padStart(7), 'MiB ', rel);
+  }
+};
+walk(DIST);
+console.log((total / 1048576).toFixed(1), 'MiB in all', bad ? `, ${bad} over the 25 MiB cap` : ', every file under the 25 MiB cap');
+process.exit(bad ? 1 : 0);
