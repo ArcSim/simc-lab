@@ -1,7 +1,8 @@
 'use strict';
 // SimC Lab page: the board's own component (web/board.js, from Lab2.dc.html) fed by real simc runs.
-// Quick Sim = one sim of the character with the switches on. Compare = every actor written out in full plus a canary
-// copy of A, single_actor_batch=1. Talent strings use simc's export format (every Shaman node sorted by id).
+// Quick Sim = one sim of the character with the switches on. Compare = every actor written out in full,
+// single_actor_batch=1. Talent strings use simc's export format (every Shaman node sorted by id).
+// Share links carry the setup and the result in the URL hash (deflate + base64url), so no server is involved.
 
 const WASM_DIR = document.documentElement.dataset.wasm || 'wasm';
 const RAW = document.documentElement.dataset.raw === '1' ? '&raw=1' : '';
@@ -42,6 +43,22 @@ function abilities(p, top = 8) {
   return [...out.entries()].sort((a, b) => b[1] - a[1]).slice(0, top).map(([k, v]) => [k, v, ids.get(k) || 0]);
 }
 const actorName = (s, fallback) => (String(s || '').replace(/["\r\n]/g, '').trim() || fallback);
+const round1 = (x) => Math.round(x * 10) / 10;
+// simc ignores comment lines; dropping them keeps a pasted /simc string (bag items are comments) short in a link.
+const stripProfile = (t) => String(t || '').split('\n').filter((l) => l.trim() && !l.trim().startsWith('#')).join('\n');
+
+async function pack(obj) {
+  const z = new Blob([JSON.stringify(obj)]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+  const bytes = new Uint8Array(await new Response(z).arrayBuffer());
+  let bin = '';
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+async function unpack(code) {
+  const bin = atob(code.replace(/-/g, '+').replace(/_/g, '/'));
+  const z = new Blob([Uint8Array.from(bin, (c) => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  return JSON.parse(await new Response(z).text());
+}
 
 (async () => {
   // The dev page reads the engine commit next to the wasm; the deploy copy carries it on <html data-simc>.
@@ -77,10 +94,54 @@ const actorName = (s, fallback) => (String(s || '').replace(/["\r\n]/g, '').trim
 
   class Page extends lib.Component {
     state = Object.assign({}, this.state, { profile: 'sb', profileText: '', advText: null, checking: false, charErr: '', iters: 10000, fight: 'Patchwerk',
-      qres: null, cres: null, html: '', input: '', error: '', copied: false, pasteTalents: '', progress: 'Starting', importTalents: '', hero: '' });
+      qres: null, cres: null, html: '', input: '', error: '', copied: false, pasteTalents: '', progress: 'Starting', importTalents: '', hero: '',
+      shared: false, ranAt: 0, linkCopied: false });
     componentDidMount() {
       fetch(DEFAULTS.totemic).then((r) => r.text()).then((t) => { P.text.totemic = t.split('\n'); });
-      this.loadDefault('sb');
+      const m = location.hash.match(/^#s=([\w-]+)$/);
+      if (m) this.loadShared(m[1]); else this.loadDefault('sb');
+    }
+    // A share link: restore the setup, read the profile, then show the result it carries (no full report: rerun for that).
+    async loadShared(code) {
+      let p = null;
+      try { p = await unpack(code); } catch { p = null; }
+      if (!p || p.v !== 1) { this.loadDefault('sb'); return; }
+      const custom = (p.c || []).map(([id, label, str]) => ({ id, label, taken: decode(str) })).filter((b) => b.taken);
+      const actors = (p.a || []).map(([name, build, dw, ad]) => ({ name, build, dw: !!dw, ad: !!ad }));
+      this.setState({ mode: p.m, data: p.d, targets: p.t, iters: p.i, fight: p.f, dw: !!p.dw, ad: !!p.ad, custom, names: p.n || {}, actors: actors.length ? actors : null });
+      let text = String(p.p || '');
+      if (DEFAULTS[p.p]) { text = await (await fetch(DEFAULTS[p.p])).text(); P.text[p.p] = text.split('\n'); }
+      this.setState({ profile: DEFAULTS[p.p] ? p.p : 'paste', profileText: text, advText: p.x ?? null });
+      await this.check(text);
+      if (!p.r) return;
+      const { ran, input } = this.buildRun();
+      const r = p.r, base = { logs: r.l || [], seconds: r.s, iterations: p.i, level: r.lv, race: r.rc };
+      const res = p.m === 'compare' ? { cres: Object.assign({ actors: r.a.map(([dps, err]) => ({ name: '', label: '', dps, err, sd: 0 })) }, base) }
+        : { qres: Object.assign({ dps: r.dps, err: r.err, abilities: r.ab || [] }, base) };
+      this.setState(Object.assign({ screen: 'result', ran, html: '', input, shared: true, ranAt: p.at || 0, linkEngine: p.e || '' }, res));
+    }
+    async shareLink() {
+      const s = this.state, ran = s.ran;
+      if (!ran || !(s.qres || s.cres)) return;
+      const ids = new Set(ran.actors.map((a) => a.build));
+      const p = { v: 1, m: ran.mode, d: ran.data, t: ran.targets, i: ran.iters, f: ran.fight, dw: ran.dw ? 1 : 0, ad: ran.ad ? 1 : 0,
+        p: DEFAULTS[s.profile] ? s.profile : stripProfile(s.profileText), at: s.ranAt || Date.now(), e: (s.shared && s.linkEngine) || SIMC };
+      if (ran.mode === 'advanced' && s.advText != null) p.x = stripProfile(s.advText);
+      if (ran.mode === 'compare') {
+        p.a = ran.actors.map((a) => [a.name || '', a.build, a.dw ? 1 : 0, a.ad ? 1 : 0]);
+        p.c = this.state.custom.filter((b) => ids.has(b.id)).map((b) => [b.id, b.label, lib.encode(b.taken)]);
+        p.n = s.names || {};
+        p.r = { a: s.cres.actors.map((a) => [round1(a.dps), round1(a.err)]), s: round1(s.cres.seconds), lv: s.cres.level, rc: s.cres.race,
+          l: (s.cres.logs || []).slice(0, 8).map((l) => String(l).slice(0, 300)) };
+      } else {
+        const q = s.qres;
+        p.r = { dps: round1(q.dps), err: round1(q.err), ab: q.abilities.map(([n, d, id]) => [n, Math.round(d), id]), s: round1(q.seconds), lv: q.level, rc: q.race };
+      }
+      const url = location.origin + location.pathname + '#s=' + (await pack(p));
+      history.replaceState(null, '', url);
+      try { await navigator.clipboard.writeText(url); } catch { /* the address bar holds the link too */ }
+      this.setState({ linkCopied: true });
+      setTimeout(() => this.setState({ linkCopied: false }), 1500);
     }
     profileKey() { return 'cur'; }
     quickResult() { return this.state.qres; }
@@ -127,10 +188,9 @@ const actorName = (s, fallback) => (String(s || '').replace(/["\r\n]/g, '').trim
         this.setState({ checking: false, charErr: errorsOf(r).slice(-3).join(' ') || 'SimC could not read this profile.' });
       }
     }
-    // One sim (Quick, Advanced) or one sim with every actor (Compare).
-    async run() {
+    // One sim (Quick, Advanced) or one sim with every actor (Compare), built from the current setup.
+    buildRun() {
       const s = this.state, mode = this.mode(), ptr = s.data === 'ptr';
-      if (!P.char.cur || !P.char.cur.name) return;
       const actors = this.actors();
       const ran = { mode, profile: s.profile, data: s.data, targets: s.targets, dw: s.dw, ad: s.ad, actors, iters: s.iters, fight: s.fight };
       const off = (dw, ad) => (ptr ? [...(dw ? [] : DW_OFF), ...(ad ? [] : AD_OFF)] : []);
@@ -145,15 +205,23 @@ const actorName = (s, fallback) => (String(s || '').replace(/["\r\n]/g, '').trim
           const b = builds.find((x) => x.id === a.build) || builds[0];
           return s.profileText.replace(/^(\w+)="[^"]*"/m, `$1="${n}"`) + '\n' + [`talents=${lib.encode(b.taken)}`, ...off(a.dw, a.ad)].join('\n');
         };
-        text = actors.map((a, i) => block(a, i, a.name)).concat([block(actors[0], 0, 'Canary (copy of A)')]).join('\n\n') + '\n';
+        text = actors.map((a, i) => block(a, i, a.name)).join('\n\n') + '\n';
         common.push('single_actor_batch=1');
       } else {
         text = (mode === 'advanced' ? (s.advText ?? s.profileText) : s.profileText).trimEnd() + '\n' + off(s.dw, s.ad).join('\n') + '\n';
       }
       const args = [...(ptr ? ['ptr=1'] : []), '@profile', ...common, 'json2=/out.json', 'html=/report.html'];
       const input = (ptr ? 'ptr=1\n' : '') + text + '\n' + common.join('\n') + '\n';
+      return { ran, text, args, input };
+    }
+    async run() {
+      const s = this.state, mode = this.mode();
+      if (!P.char.cur || !P.char.cur.name) return;
+      const { ran, text, args, input } = this.buildRun();
+      // A new run replaces whatever share link is in the address bar.
+      if (location.hash) history.replaceState(null, '', location.pathname + location.search);
       clearInterval(this.timer);
-      this.setState({ screen: 'running', pct: 0, ran, error: '', qres: null, cres: null, progress: mode === 'compare' ? 'Simming ' + (actors.length + 1) + ' actors, one at a time' : 'Simming your character' });
+      this.setState({ screen: 'running', pct: 0, ran, error: '', qres: null, cres: null, shared: false, progress: mode === 'compare' ? 'Simming ' + ran.actors.length + ' actors' : 'Simming your character' });
       const t0 = performance.now();
       let best = 0;
       const r = await runSim(text, args, ['/out.json', '/report.html'], (m) => {
@@ -168,10 +236,10 @@ const actorName = (s, fallback) => (String(s || '').replace(/["\r\n]/g, '').trim
       const common2 = { logs: (j.logs || []).map((l) => l.message), seconds, iterations: s.iters, level: ps[0].level, race: ps[0].race.charAt(0).toUpperCase() + ps[0].race.slice(1) };
       if (mode === 'compare') {
         const cres = Object.assign({ actors: ps.map((p) => ({ name: p.name, label: p.name, dps: p.collected_data.dps.mean, err: p.collected_data.dps.mean_std_dev, sd: p.collected_data.dps.std_dev })) }, common2);
-        this.setState({ screen: 'result', cres, html: r.files['/report.html'] || '', input });
+        this.setState({ screen: 'result', cres, html: r.files['/report.html'] || '', input, ranAt: Date.now() });
       } else {
         const d = ps[0].collected_data.dps;
-        this.setState({ screen: 'result', qres: Object.assign({ dps: d.mean, err: d.mean_std_dev, abilities: abilities(ps[0]) }, common2), html: r.files['/report.html'] || '', input });
+        this.setState({ screen: 'result', qres: Object.assign({ dps: d.mean, err: d.mean_std_dev, abilities: abilities(ps[0]) }, common2), html: r.files['/report.html'] || '', input, ranAt: Date.now() });
       }
     }
     renderVals() {
@@ -179,7 +247,7 @@ const actorName = (s, fallback) => (String(s || '').replace(/["\r\n]/g, '').trim
       const s = this.state, ran = s.ran || {}, mode = this.mode();
       const ptr = s.data === 'ptr';
       v.sourceHref = 'https://github.com/ArcSim/simc-lab'; v.engineHref = 'https://github.com/ArcSim/simc/tree/arc-dw-rise';
-      v.discordHref = 'https://discord.gg/yMZmnFjUTd'; v.showHow = true;
+      v.discordHref = 'https://discord.gg/yMZmnFjUTd';
       v.importText = s.profileText;
       v.importReadOnly = false;
       v.importEdit = (ev) => this.edit(ev.target.value);
@@ -195,18 +263,23 @@ const actorName = (s, fallback) => (String(s || '').replace(/["\r\n]/g, '').trim
       v.runDisabled = s.checking || !(P.char.cur && P.char.cur.name);
       if (s.error) v.simLine = s.error;
       v.progressText = s.progress; v.progressSub = fmt(s.iters) + ' iterations, all CPU cores';
-      const meta = [ran.data === 'ptr' ? '12.2 PTR data' : 'Live data', FIGHTS[ran.fight] || 'Patchwerk', ran.targets + (ran.targets === 1 ? ' target' : ' targets'), fmt(ran.iters || s.iters) + ' iterations', 'simc ' + SIMC];
+      const engine = (s.shared && s.linkEngine) || SIMC;
+      const meta = [ran.data === 'ptr' ? '12.2 PTR data' : 'Live data', FIGHTS[ran.fight] || 'Patchwerk', ran.targets + (ran.targets === 1 ? ' target' : ' targets'), fmt(ran.iters || s.iters) + ' iterations', 'simc ' + engine];
       v.resultMeta = meta.join(' · ');
       const res = s.qres || s.cres;
       const mins = (x) => Math.floor(x / 60) + ':' + String(Math.round(x % 60)).padStart(2, '0');
       v.details = [['Game data', ran.data === 'ptr' ? '12.2 PTR' : 'Live 12.1.7'], ['Fight style', FIGHTS[ran.fight] || 'Patchwerk'], ['Fight length', '5 min, varies 20%'],
-        ['Targets', String(ran.targets)], ['Iterations', fmt(ran.iters || s.iters)], ['Processing time', res ? mins(res.seconds) : '-'], ['Engine', 'simc ' + SIMC]].map(([k, val]) => ({ k, v: val }));
+        ['Targets', String(ran.targets)], ['Iterations', fmt(ran.iters || s.iters)], ['Processing time', res ? mins(res.seconds) : '-'], ['Engine', 'simc ' + engine]].map(([k, val]) => ({ k, v: val }));
       if (s.cres) {
         const c = s.cres.actors[0];
         v.fightLine = (ran.fight === 'Patchwerk' ? '5 minutes' : FIGHTS[ran.fight]) + ' · ' + (ran.targets === 1 ? '1 boss target' : ran.targets + ' targets');
-        v.cmpDetails = [['Sim run', 'just now'], ['Margin of error', '~' + fmt(1.96 * c.err) + ' DPS (' + (196 * c.err / c.dps).toFixed(2) + '%)'], ['Iterations', fmt(ran.iters)],
-          ['Processing time', mins(s.cres.seconds)], ['Game data', ran.data === 'ptr' ? '12.2 PTR' : 'Live 12.1.7'], ['Engine', 'simc ' + SIMC], ['Canary', 'on']].map(([k, val]) => ({ k, v: val }));
+        const when = s.shared && s.ranAt ? new Date(s.ranAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'just now';
+        v.cmpDetails = [['Sim run', when], ['Margin of error', '~' + fmt(1.96 * c.err) + ' DPS (' + (196 * c.err / c.dps).toFixed(2) + '%)'], ['Iterations', fmt(ran.iters)],
+          ['Processing time', mins(s.cres.seconds)], ['Game data', ran.data === 'ptr' ? '12.2 PTR' : 'Live 12.1.7'], ['Engine', 'simc ' + engine]].map(([k, val]) => ({ k, v: val }));
       }
+      v.hasReport = !!s.html;
+      v.share = () => this.shareLink();
+      v.shareLabel = s.linkCopied ? 'Link copied' : 'Copy share link';
       v.openReport = (ev) => { if (ev && ev.preventDefault) ev.preventDefault(); if (s.html) window.open(URL.createObjectURL(new Blob([s.html], { type: 'text/html' })), '_blank'); };
       v.copyInput = () => { if (!s.input) return; navigator.clipboard.writeText(s.input); this.setState({ copied: true }); setTimeout(() => this.setState({ copied: false }), 1500); };
       v.copyLabel = s.copied ? 'Copied' : 'Copy SimC input';

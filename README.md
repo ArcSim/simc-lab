@@ -13,9 +13,10 @@ any time. For official numbers use SimulationCraft or Raidbots.
 - Two switches (Enhancement Shaman, 12.2 data): the 12.2 Doom Winds proc (off = `shaman.asc_dw_rise=0` and
   `shaman.asc_dw_proc_duration=10`) and the 12.2 Arc Discharge rework (off = `shaman.ad_122=0`).
 - Quick Sim runs one sim with the switches you picked and shows the normal SimulationCraft report.
-- Compare runs every variant as its own full actor in one sim (`single_actor_batch=1`), plus a canary copy of the
-  first one. How far the canary lands from it is the noise. Variants can have their own talent builds, picked on a
-  talent tree that enforces the game's gates and point caps, and any variant can be renamed.
+- Compare runs every variant as its own full actor in one sim (`single_actor_batch=1`). Variants can have their own
+  talent builds, picked on a talent tree that enforces the game's gates and point caps, and any variant can be renamed.
+- Copy share link puts the setup and the result in the link itself (no server). Opening it shows the same result;
+  Run sim again re-sims it in the viewer's browser.
 
 ## Build
 
