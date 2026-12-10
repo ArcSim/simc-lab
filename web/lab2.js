@@ -11,6 +11,11 @@ let SIMC = document.documentElement.dataset.simc || '';
 const THREADS = Math.max(1, Math.min(navigator.hardwareConcurrency || 4, 36));
 const DEFAULTS = { sb: 'profiles/MID2_Shaman_Enhancement.simc', totemic: 'profiles/MID2_Shaman_Enhancement_Totemic.simc' };
 const DW_OFF = ['shaman.asc_dw_rise=0', 'shaman.asc_dw_proc_duration=10'], AD_OFF = ['shaman.ad_122=0'];
+// 12.2 tier set: Season 3 pieces take the place of the Season 2 set (five tier slots, the two sets never stack).
+// Season 3 2pc leaves room for Season 2 2pc; Season 3 4pc leaves none.
+const TIER_LINES = { 2: ['set_bonus=midnight_season_2_4pc=0', 'set_bonus=midnight_season_3_2pc=1'],
+  4: ['set_bonus=midnight_season_2_2pc=0', 'set_bonus=midnight_season_2_4pc=0', 'set_bonus=midnight_season_3_2pc=1', 'set_bonus=midnight_season_3_4pc=1'] };
+const tierOf = (x) => (Number(x) === 2 || Number(x) === 4 ? Number(x) : 0);
 const FIGHTS = { Patchwerk: 'Patchwerk', DungeonSlice: 'Dungeon slice', HecticAddCleanup: 'Hectic add cleanup' };
 const SLOTS = [['head', 'Head'], ['neck', 'Neck'], ['shoulders', 'Shoulders'], ['back', 'Back'], ['chest', 'Chest'], ['wrists', 'Wrists'],
   ['hands', 'Hands'], ['waist', 'Waist'], ['legs', 'Legs'], ['feet', 'Feet'], ['finger1', 'Ring'], ['finger2', 'Ring'],
@@ -33,6 +38,7 @@ function runSim(profileText, args, outputs, onProgress) {
 const errorsOf = (r) => (r.stderr || []).filter((l) => /error|unknown option|could not|invalid/i.test(l) && !/^Trivial/.test(l));
 
 function abilities(p, top = 8) {
+  const MELEE_ROW = { main_hand: 'Melee (main hand)', off_hand: 'Melee (off hand)', offhand: 'Melee (off hand)' };
   const out = new Map(), ids = new Map();
   const add = (k, v, id) => { out.set(k, (out.get(k) || 0) + v); if (!ids.has(k)) ids.set(k, id); };
   // A parent action (Stormstrike, Thorim's Invocation) often deals nothing itself: its hits are child rows, grouped under it as in simc's own report.
@@ -40,16 +46,23 @@ function abilities(p, top = 8) {
   const total = (p.collected_data && p.collected_data.dps && p.collected_data.dps.mean) || 0;
   const own = (s, pet) => (s.type !== 'damage' ? 0 : pet ? (s.portion_amount || 0) * total : s.portion_aps ? s.portion_aps.mean : 0);
   const dps = (s, pet) => own(s, pet) + (s.children || []).reduce((a, c) => a + dps(c, pet), 0);
-  for (const s of p.stats || []) { const v = dps(s); if (v > 0) add(s.spell_name || ({ main_hand: 'Melee (main hand)', off_hand: 'Melee (off hand)' })[s.name] || pretty(s.name), v, s.name === 'main_hand' || s.name === 'off_hand' ? 6603 : s.id); }
+  // simc names the shaman's auto attacks "Main Hand" and "Off-Hand" (main_hand, offhand); neither is a spell.
+  for (const s of p.stats || []) { const v = dps(s); if (v > 0) add(s.spell_name || MELEE_ROW[s.name] || pretty(s.name), v, MELEE_ROW[s.name] ? 6603 : s.id); }
   for (const [pet, stats] of Object.entries(p.stats_pets || {})) {
     const dmg = stats.map((s) => [s, dps(s, true)]).filter(([, v]) => v > 0);
     const best = dmg.reduce((a, b) => (!a || b[1] > a[1] ? b : a), null);
-    for (const [, v] of dmg) add(pretty(pet) + ' (pet)', v, best && best[0].id);
+    // A pet's own melee carries no spell id (0, 1, 2): a Feral Spirit wolf shows Feral Spirit, other pets Auto Attack.
+    const pid = best && best[0].id;
+    const id = pid > 2 ? pid : /wolf/.test(pet) ? 469314 : 6603;
+    for (const [, v] of dmg) add(pretty(pet) + ' (pet)', v, id);
   }
   return [...out.entries()].sort((a, b) => b[1] - a[1]).slice(0, top).map(([k, v]) => [k, v, ids.get(k) || 0]);
 }
 const actorName = (s, fallback) => (String(s || '').replace(/["\r\n]/g, '').trim() || fallback);
 const round1 = (x) => Math.round(x * 10) / 10;
+// The character a profile's class line names: a link without the simmed name shows the one its Advanced input sets.
+const CLASS_LINE = /^[ \t]*(?:warrior|paladin|hunter|rogue|priest|death_?knight|shaman|mage|warlock|monk|druid|demon_?hunter|evoker)[ \t]*=[ \t]*(?:"([^"\r\n]*)"|([^\s#]+))/m;
+const nameIn = (text) => { const m = CLASS_LINE.exec(String(text || '')); return m ? (m[1] ?? m[2]).trim() : ''; };
 // simc ignores comment lines; dropping them keeps a pasted /simc string (bag items are comments) short in a link.
 const stripProfile = (t) => String(t || '').split('\n').filter((l) => l.trim() && !l.trim().startsWith('#')).join('\n');
 
@@ -81,12 +94,12 @@ function clean(p) {
   const r = p.r;
   const out = { v: 1, m, d: p.d === 'ptr' ? 'ptr' : 'live', t: Math.min(20, Math.max(1, Math.round(num(p.t)) || 1)), i: num(p.i) === 1000 ? 1000 : 10000,
     f: FIGHTS[p.f] ? p.f : 'Patchwerk', dw: p.dw ? 1 : 0, ad: p.ad ? 1 : 0, p: str(p.p, 60000), x: p.x == null ? null : str(p.x, 60000), at: num(p.at), e: str(p.e, 80),
-    a: arr(p.a).slice(0, 12).map((a) => [str(arr(a)[0], 60), str(arr(a)[1], 40), arr(a)[2] ? 1 : 0, arr(a)[3] ? 1 : 0]),
+    a: arr(p.a).slice(0, 12).map((a) => [str(arr(a)[0], 60), str(arr(a)[1], 40), arr(a)[2] ? 1 : 0, arr(a)[3] ? 1 : 0, tierOf(arr(a)[4])]), tr: tierOf(p.tr),
     c: arr(p.c).slice(0, 12).map((c) => [str(arr(c)[0], 40), str(arr(c)[1], 80), str(arr(c)[2], 400)]),
     n: Object.fromEntries(Object.entries(p.n && typeof p.n === 'object' ? p.n : {}).slice(0, 24).map(([k, v]) => [str(k, 40), str(v, 80)])) };
   const base = { s: num(r.s), lv: num(r.lv), rc: str(r.rc, 30) };
   if (m === 'compare') out.r = Object.assign({ a: arr(r.a).slice(0, 12).map((x) => [num(arr(x)[0]), num(arr(x)[1])]), l: arr(r.l).slice(0, 8).map((l) => str(l, 300)) }, base);
-  else out.r = Object.assign({ dps: num(r.dps), err: num(r.err), ab: arr(r.ab).slice(0, 12).map((x) => [str(arr(x)[0], 80), num(arr(x)[1]), num(arr(x)[2])]) }, base);
+  else out.r = Object.assign({ nm: str(r.nm, 60), dps: num(r.dps), err: num(r.err), ab: arr(r.ab).slice(0, 12).map((x) => [str(arr(x)[0], 80), num(arr(x)[1]), num(arr(x)[2])]) }, base);
   if (m === 'compare' && (!out.a.length || out.a.length !== out.r.a.length)) return null;
   return out;
 }
@@ -135,7 +148,10 @@ function copyWhenReady(urlP) {
   class Page extends lib.Component {
     state = Object.assign({}, this.state, { profile: 'sb', profileText: '', advText: null, checking: false, charErr: '', iters: 10000, fight: 'Patchwerk',
       qres: null, cres: null, html: '', input: '', error: '', copied: false, pasteTalents: '', progress: 'Starting', importTalents: '', hero: '',
-      shared: false, ranAt: 0, linkCopied: false, sharing: false, storedId: '', storedReport: false });
+      shared: false, ranAt: 0, linkCopied: false, sharing: false, storedId: '', storedReport: false, tier: 0, tierPc: 4 });
+    // The 12.2 tier set card (board M): off until the player turns it on; Compare actors start without it.
+    tierStyle() { return 'switch'; }
+    actors() { return this.state.actors || lib.DEFAULT_ACTORS.map((a) => Object.assign({ tier: 0 }, a)); }
     componentDidMount() {
       fetch(DEFAULTS.totemic).then((r) => r.text()).then((t) => { P.text.totemic = t.split('\n'); });
       const m = location.hash.match(/^#s=([\w-]+)$/);
@@ -161,8 +177,8 @@ function copyWhenReady(urlP) {
     // Restore the setup, read the profile, then show the result the link carries.
     async showShared(p, stored) {
       const custom = (p.c || []).map(([id, label, str]) => ({ id, label, taken: decode(str) })).filter((b) => b.taken);
-      const actors = (p.a || []).map(([name, build, dw, ad]) => ({ name, build, dw: !!dw, ad: !!ad }));
-      this.setState({ mode: p.m, data: p.d, targets: p.t, iters: p.i, fight: p.f, dw: !!p.dw, ad: !!p.ad, custom, names: p.n || {}, actors: actors.length ? actors : null });
+      const actors = (p.a || []).map(([name, build, dw, ad, tier]) => ({ name, build, dw: !!dw, ad: !!ad, tier: tier || 0 }));
+      this.setState({ mode: p.m, data: p.d, targets: p.t, iters: p.i, fight: p.f, dw: !!p.dw, ad: !!p.ad, tier: p.tr || 0, custom, names: p.n || {}, actors: actors.length ? actors : null });
       let text = String(p.p || '');
       if (DEFAULTS[p.p]) { text = await (await fetch(DEFAULTS[p.p])).text(); P.text[p.p] = text.split('\n'); }
       this.setState({ profile: DEFAULTS[p.p] ? p.p : 'paste', profileText: text, advText: p.x ?? null });
@@ -171,7 +187,7 @@ function copyWhenReady(urlP) {
       const { ran, input } = this.buildRun();
       const r = p.r, base = { logs: r.l || [], seconds: r.s, iterations: p.i, level: r.lv, race: r.rc };
       const res = p.m === 'compare' ? { cres: Object.assign({ actors: r.a.map(([dps, err]) => ({ name: '', label: '', dps, err, sd: 0 })) }, base) }
-        : { qres: Object.assign({ dps: r.dps, err: r.err, abilities: r.ab || [] }, base) };
+        : { qres: Object.assign({ name: r.nm || (p.m === 'advanced' ? nameIn(p.x) : ''), dps: r.dps, err: r.err, abilities: r.ab || [] }, base) };
       this.setState(Object.assign({ screen: 'result', ran, html: '', input, shared: true, ranAt: p.at || 0, linkEngine: p.e || '', storedId: '', storedReport: false }, stored, res));
     }
     // Copy share link: store the run and copy /r/<id>; without the store (dev page, limit reached) copy a hash link.
@@ -213,15 +229,16 @@ function copyWhenReady(urlP) {
       const p = { v: 1, m: ran.mode, d: ran.data, t: ran.targets, i: ran.iters, f: ran.fight, dw: ran.dw ? 1 : 0, ad: ran.ad ? 1 : 0,
         p: DEFAULTS[s.profile] ? s.profile : stripProfile(s.profileText), at: s.ranAt || Date.now(), e: (s.shared && s.linkEngine) || SIMC };
       if (ran.mode === 'advanced' && s.advText != null) p.x = stripProfile(s.advText);
+      if (ran.mode !== 'compare' && ran.tier) p.tr = ran.tier;
       if (ran.mode === 'compare') {
-        p.a = ran.actors.map((a) => [a.name || '', a.build, a.dw ? 1 : 0, a.ad ? 1 : 0]);
+        p.a = ran.actors.map((a) => [a.name || '', a.build, a.dw ? 1 : 0, a.ad ? 1 : 0, a.tier || 0]);
         p.c = this.state.custom.filter((b) => ids.has(b.id)).map((b) => [b.id, b.label, lib.encode(b.taken)]);
         p.n = s.names || {};
         p.r = { a: s.cres.actors.map((a) => [round1(a.dps), round1(a.err)]), s: round1(s.cres.seconds), lv: s.cres.level, rc: s.cres.race,
           l: (s.cres.logs || []).slice(0, 8).map((l) => String(l).slice(0, 300)) };
       } else {
         const q = s.qres;
-        p.r = { dps: round1(q.dps), err: round1(q.err), ab: q.abilities.map(([n, d, id]) => [n, Math.round(d), id]), s: round1(q.seconds), lv: q.level, rc: q.race };
+        p.r = { nm: String(q.name || '').slice(0, 60), dps: round1(q.dps), err: round1(q.err), ab: q.abilities.map(([n, d, id]) => [n, Math.round(d), id]), s: round1(q.seconds), lv: q.level, rc: q.race };
       }
       return p;
     }
@@ -274,8 +291,9 @@ function copyWhenReady(urlP) {
     buildRun() {
       const s = this.state, mode = this.mode(), ptr = s.data === 'ptr';
       const actors = this.actors();
-      const ran = { mode, profile: s.profile, data: s.data, targets: s.targets, dw: s.dw, ad: s.ad, actors, iters: s.iters, fight: s.fight };
-      const off = (dw, ad) => (ptr ? [...(dw ? [] : DW_OFF), ...(ad ? [] : AD_OFF)] : []);
+      const ran = { mode, profile: s.profile, data: s.data, targets: s.targets, dw: s.dw, ad: s.ad, tier: ptr ? tierOf(s.tier) : 0, actors, iters: s.iters, fight: s.fight };
+      // The switches and the tier set exist on 12.2 data only (live simc rejects the Season 3 set_bonus lines).
+      const off = (dw, ad, tier) => (ptr ? [...(dw ? [] : DW_OFF), ...(ad ? [] : AD_OFF), ...(TIER_LINES[tierOf(tier)] || [])] : []);
       let text;
       const common = [`iterations=${s.iters}`, `threads=${THREADS}`, 'deterministic=1', 'seed=41000', `desired_targets=${s.targets}`, `fight_style=${s.fight}`];
       if (mode === 'compare') {
@@ -285,12 +303,12 @@ function copyWhenReady(urlP) {
           while (used.has(n)) n = actorName(name) + ' ' + k++;
           used.add(n);
           const b = builds.find((x) => x.id === a.build) || builds[0];
-          return s.profileText.replace(/^(\w+)="[^"]*"/m, `$1="${n}"`) + '\n' + [`talents=${lib.encode(b.taken)}`, ...off(a.dw, a.ad)].join('\n');
+          return s.profileText.replace(/^(\w+)="[^"]*"/m, `$1="${n}"`) + '\n' + [`talents=${lib.encode(b.taken)}`, ...off(a.dw, a.ad, a.tier)].join('\n');
         };
         text = actors.map((a, i) => block(a, i, a.name)).join('\n\n') + '\n';
         common.push('single_actor_batch=1');
       } else {
-        text = (mode === 'advanced' ? (s.advText ?? s.profileText) : s.profileText).trimEnd() + '\n' + off(s.dw, s.ad).join('\n') + '\n';
+        text = (mode === 'advanced' ? (s.advText ?? s.profileText) : s.profileText).trimEnd() + '\n' + off(s.dw, s.ad, s.tier).join('\n') + '\n';
       }
       const args = [...(ptr ? ['ptr=1'] : []), '@profile', ...common, 'json2=/out.json', 'html=/report.html'];
       const input = (ptr ? 'ptr=1\n' : '') + text + '\n' + common.join('\n') + '\n';
@@ -321,7 +339,7 @@ function copyWhenReady(urlP) {
         this.setState({ screen: 'result', cres, html: r.files['/report.html'] || '', input, ranAt: Date.now() });
       } else {
         const d = ps[0].collected_data.dps;
-        this.setState({ screen: 'result', qres: Object.assign({ dps: d.mean, err: d.mean_std_dev, abilities: abilities(ps[0]) }, common2), html: r.files['/report.html'] || '', input, ranAt: Date.now() });
+        this.setState({ screen: 'result', qres: Object.assign({ name: ps[0].name, dps: d.mean, err: d.mean_std_dev, abilities: abilities(ps[0]) }, common2), html: r.files['/report.html'] || '', input, ranAt: Date.now() });
       }
     }
     renderVals() {
@@ -336,6 +354,8 @@ function copyWhenReady(urlP) {
       v.profSeg = [['sb', 'Stormbringer'], ['totemic', 'Totemic']].map(([id, label]) => ({ label, on: s.profile === id, style: s.profile === id ? SEG_ON : SEG_OFF, pick: () => this.loadDefault(id) }));
       if (s.checking && !(P.char.cur && P.char.cur.name)) v.char = { name: 'Reading the profile...', line: '', ilvl: '', gear: [] };
       if (s.charErr) v.char = { name: 'SimC could not read this profile', line: s.charErr, ilvl: '', gear: [] };
+      // The result names the character that was simmed (an Advanced input can rename it), not the profile's.
+      if (s.screen === 'result' && s.qres && s.qres.name) v.char = Object.assign({}, v.char, { name: s.qres.name });
       v.editorEditable = true; v.editorStatic = false;
       v.editorText = s.advText ?? s.profileText;
       v.editorEdit = (ev) => this.setState({ advText: ev.target.value });

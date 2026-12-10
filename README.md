@@ -12,6 +12,9 @@ any time. For official numbers use SimulationCraft or Raidbots.
   [ArcSim/simc](https://github.com/ArcSim/simc/tree/arc-dw-rise), compiled to WebAssembly with Emscripten.
 - Two switches (Enhancement Shaman, 12.2 data): the 12.2 Doom Winds proc (off = `shaman.asc_dw_rise=0` and
   `shaman.asc_dw_proc_duration=10`) and the 12.2 Arc Discharge rework (off = `shaman.ad_122=0`).
+- The 12.2 tier set card puts the Season 3 set in place of the Season 2 set: Season 3 2pc keeps Season 2 2pc
+  (`set_bonus=midnight_season_2_4pc=0`, `set_bonus=midnight_season_3_2pc=1`), Season 3 4pc turns Season 2 off. Off by
+  default; in Compare each actor has its own.
 - Quick Sim runs one sim with the switches you picked and shows the normal SimulationCraft report.
 - Compare runs every variant as its own full actor in one sim (`single_actor_batch=1`). Variants can have their own
   talent builds, picked on a talent tree that enforces the game's gates and point caps, and any variant can be renamed.
