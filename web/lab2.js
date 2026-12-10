@@ -1,0 +1,230 @@
+'use strict';
+// SimC Lab page: the board's own component (web/board.js, from Lab2.dc.html) fed by real simc runs.
+// Quick Sim = one sim of the character with the switches on. Compare = every actor written out in full plus a canary
+// copy of A, single_actor_batch=1. Talent strings use simc's export format (every Shaman node sorted by id).
+
+const WASM_DIR = document.documentElement.dataset.wasm || 'wasm';
+const RAW = document.documentElement.dataset.raw === '1' ? '&raw=1' : '';
+let SIMC = document.documentElement.dataset.simc || '';
+const THREADS = Math.max(1, Math.min(navigator.hardwareConcurrency || 4, 36));
+const DEFAULTS = { sb: 'profiles/MID2_Shaman_Enhancement.simc', totemic: 'profiles/MID2_Shaman_Enhancement_Totemic.simc' };
+const DW_OFF = ['shaman.asc_dw_rise=0', 'shaman.asc_dw_proc_duration=10'], AD_OFF = ['shaman.ad_122=0'];
+const FIGHTS = { Patchwerk: 'Patchwerk', DungeonSlice: 'Dungeon slice', HecticAddCleanup: 'Hectic add cleanup' };
+const SLOTS = [['head', 'Head'], ['neck', 'Neck'], ['shoulders', 'Shoulders'], ['back', 'Back'], ['chest', 'Chest'], ['wrists', 'Wrists'],
+  ['hands', 'Hands'], ['waist', 'Waist'], ['legs', 'Legs'], ['feet', 'Feet'], ['finger1', 'Ring'], ['finger2', 'Ring'],
+  ['trinket1', 'Trinket'], ['trinket2', 'Trinket'], ['main_hand', 'Main hand'], ['off_hand', 'Off hand']];
+const SMALL = new Set(['of', 'the', 'a', 'an', 'and', 'in', 'on']);
+const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+const fmt = (n) => Math.round(n).toLocaleString('en-US');
+const pretty = (s) => s.split('_').map((w, i) => (i && SMALL.has(w) ? w : w.charAt(0).toUpperCase() + w.slice(1))).join(' ');
+const SEG_ON = 'background: #1A3253; border: 1px solid #5B9DF0; color: #E6EDF8; padding: 6px 12px; min-height: 36px';
+const SEG_OFF = 'background: #1A2539; border: 1px solid #2D3D5C; color: #A9B8CD; padding: 6px 12px; min-height: 36px';
+
+function runSim(profileText, args, outputs, onProgress) {
+  return new Promise((resolve) => {
+    const w = new Worker(`sim_worker.js?wasm=${encodeURIComponent(WASM_DIR)}${RAW}`);
+    w.onmessage = (ev) => { const m = ev.data; if (m.type === 'progress') { if (onProgress) onProgress(m); return; } w.terminate(); resolve(m); };
+    w.onerror = (e) => { w.terminate(); resolve({ rc: 'worker error: ' + (e.message || e), files: {}, stderr: [] }); };
+    w.postMessage({ id: 1, profileText, args, outputs });
+  });
+}
+const errorsOf = (r) => (r.stderr || []).filter((l) => /error|unknown option|could not|invalid/i.test(l) && !/^Trivial/.test(l));
+
+function abilities(p, top = 8) {
+  const out = new Map(), ids = new Map();
+  const add = (k, v, id) => { out.set(k, (out.get(k) || 0) + v); if (!ids.has(k)) ids.set(k, id); };
+  for (const s of p.stats || []) if (s.type === 'damage' && s.portion_aps) add(s.spell_name || ({ main_hand: 'Melee (main hand)', off_hand: 'Melee (off hand)' })[s.name] || pretty(s.name), s.portion_aps.mean, s.name === 'main_hand' || s.name === 'off_hand' ? 6603 : s.id);
+  for (const [pet, stats] of Object.entries(p.stats_pets || {})) {
+    const dmg = stats.filter((s) => s.type === 'damage' && s.portion_aps);
+    const best = dmg.reduce((a, s) => (!a || s.portion_aps.mean > a.portion_aps.mean ? s : a), null);
+    for (const s of dmg) add(pretty(pet) + ' (pet)', s.portion_aps.mean, best && best.id);
+  }
+  return [...out.entries()].sort((a, b) => b[1] - a[1]).slice(0, top).map(([k, v]) => [k, v, ids.get(k) || 0]);
+}
+const actorName = (s, fallback) => (String(s || '').replace(/["\r\n]/g, '').trim() || fallback);
+
+(async () => {
+  // The dev page reads the engine commit next to the wasm; the deploy copy carries it on <html data-simc>.
+  if (!SIMC) SIMC = await fetch(WASM_DIR + '/SIMC_COMMIT').then((r) => (r.ok ? r.text() : '')).then((t) => (t ? 'arc-dw-rise ' + t.trim().slice(0, 9) + ' (dev)' : 'dev build')).catch(() => 'dev build');
+  const T = await (await fetch('data/enh_tree.json')).json();
+  T.commit = SIMC.replace(/^arc-dw-rise /, '');
+  const P = { char: {}, text: {} };
+  // Real icons (extracted from the game install) and tooltips (resolved from simc's 12.2 data).
+  const [icons, tips] = await Promise.all([fetch('data/icons.json').then((r) => r.json()), fetch('data/tooltips.json').then((r) => r.json())]);
+  const files = {};
+  for (const fd of new Set([...Object.values(icons.spell), ...Object.values(icons.entry)])) files[fd] = 'icons/' + fd + '.jpg';
+  const lib = window.makeBoard(T, P, { files, spell: icons.spell, entry: icons.entry, tips });
+  const { BY_ID, maxRank } = lib;
+
+  function decode(str) {
+    const bits = [];
+    for (const ch of str.trim()) { const v = B64.indexOf(ch); if (v < 0) return null; for (let i = 0; i < 6; i++) bits.push((v >> i) & 1); }
+    let pos = 0;
+    const take = (n) => { let v = 0; for (let i = 0; i < n; i++) v |= (bits[pos + i] || 0) << i; pos += n; return v; };
+    take(8); const spec = take(16); take(128);
+    if (spec !== 263) return null;
+    const out = {};
+    for (const id of T.order) {
+      if (pos >= bits.length) break;
+      if (!take(1)) continue;
+      if (!take(1)) { if (BY_ID[id]) out[id] = { rank: 1, choice: 0, granted: true }; continue; }
+      const partial = take(1), rank = partial ? take(6) : null, choice = take(1) ? take(2) : 0;
+      const n = BY_ID[id];
+      if (n) out[id] = { rank: rank === null ? maxRank(n, choice) : rank, choice, granted: false };
+    }
+    return out;
+  }
+
+  class Page extends lib.Component {
+    state = Object.assign({}, this.state, { profile: 'sb', profileText: '', advText: null, checking: false, charErr: '', iters: 10000, fight: 'Patchwerk',
+      qres: null, cres: null, html: '', input: '', error: '', copied: false, pasteTalents: '', progress: 'Starting', importTalents: '', hero: '' });
+    componentDidMount() {
+      fetch(DEFAULTS.totemic).then((r) => r.text()).then((t) => { P.text.totemic = t.split('\n'); });
+      this.loadDefault('sb');
+    }
+    profileKey() { return 'cur'; }
+    quickResult() { return this.state.qres; }
+    compareResult() { return this.state.cres; }
+    compareMatches() { return true; }
+    builds() {
+      const nm = this.state.names || {};
+      const imp = this.state.importTalents && decode(this.state.importTalents);
+      const list = [];
+      if (imp) list.push({ id: 'sb', label: nm.sb || (this.state.hero || 'Your build') + ' (your import)', taken: imp });
+      list.push({ id: 'totemic', label: nm.totemic || 'Totemic (default build)', taken: T.builds.totemic });
+      if (!imp) list.unshift({ id: 'sb', label: nm.sb || 'Stormbringer (default build)', taken: T.builds.sb });
+      return list.concat(this.state.custom.map((b) => Object.assign({}, b, { label: nm[b.id] || b.label })));
+    }
+    tree() { return this.state.tree || { taken: lib.cloneTaken(this.builds()[0].taken), start: 'sb', name: 'Copy of ' + this.builds()[0].label }; }
+    async loadDefault(id) {
+      const text = await (await fetch(DEFAULTS[id])).text();
+      P.text[id] = text.split('\n');
+      this.setState({ profile: id, profileText: text, advText: null });
+      this.check(text);
+    }
+    edit(text) {
+      this.setState({ profile: 'paste', profileText: text, advText: null });
+      clearTimeout(this.checkTimer);
+      this.checkTimer = setTimeout(() => this.check(text), 700);
+    }
+    async check(text) {
+      const seq = (this.checkSeq = (this.checkSeq || 0) + 1);
+      this.setState({ checking: true, charErr: '' });
+      const args = [...(this.state.data === 'ptr' ? ['ptr=1'] : []), '@profile', 'iterations=1', 'threads=1', 'json2=/check.json'];
+      const r = await runSim(text, args, ['/check.json']);
+      if (seq !== this.checkSeq) return;
+      try {
+        const p = JSON.parse(r.files['/check.json']).sim.players[0];
+        const gear = SLOTS.filter(([slot]) => p.gear && p.gear[slot]).map(([slot, label]) => ({ slot: label, name: pretty(p.gear[slot].name), ilvl: p.gear[slot].ilevel }));
+        const names = new Set((p.stats || []).map((s) => s.name));
+        const hero = names.has('tempest') ? 'Stormbringer' : names.has('surging_totem') ? 'Totemic' : '';
+        const ch = { name: p.name, ilvl: gear.length ? (gear.reduce((a, g) => a + g.ilvl, 0) / gear.length).toFixed(1) : '', gear,
+          line: [p.specialization, p.race.charAt(0).toUpperCase() + p.race.slice(1), 'Level ' + p.level, hero].filter(Boolean).join(' · '), level: p.level, race: p.race };
+        P.char.cur = P.char.sb = ch;
+        this.setState({ checking: false, charErr: '', importTalents: p.talents || '', hero });
+      } catch (e) {
+        P.char.cur = P.char.sb = { name: '', line: '', ilvl: '', gear: [] };
+        this.setState({ checking: false, charErr: errorsOf(r).slice(-3).join(' ') || 'SimC could not read this profile.' });
+      }
+    }
+    // One sim (Quick, Advanced) or one sim with every actor (Compare).
+    async run() {
+      const s = this.state, mode = this.mode(), ptr = s.data === 'ptr';
+      if (!P.char.cur || !P.char.cur.name) return;
+      const actors = this.actors();
+      const ran = { mode, profile: s.profile, data: s.data, targets: s.targets, dw: s.dw, ad: s.ad, actors, iters: s.iters, fight: s.fight };
+      const off = (dw, ad) => (ptr ? [...(dw ? [] : DW_OFF), ...(ad ? [] : AD_OFF)] : []);
+      let text;
+      const common = [`iterations=${s.iters}`, `threads=${THREADS}`, 'deterministic=1', 'seed=41000', `desired_targets=${s.targets}`, `fight_style=${s.fight}`];
+      if (mode === 'compare') {
+        const builds = this.builds(), used = new Set();
+        const block = (a, i, name) => {
+          let n = actorName(name, 'Actor_' + String.fromCharCode(65 + i)), k = 2;
+          while (used.has(n)) n = actorName(name) + ' ' + k++;
+          used.add(n);
+          const b = builds.find((x) => x.id === a.build) || builds[0];
+          return s.profileText.replace(/^(\w+)="[^"]*"/m, `$1="${n}"`) + '\n' + [`talents=${lib.encode(b.taken)}`, ...off(a.dw, a.ad)].join('\n');
+        };
+        text = actors.map((a, i) => block(a, i, a.name)).concat([block(actors[0], 0, 'Canary (copy of A)')]).join('\n\n') + '\n';
+        common.push('single_actor_batch=1');
+      } else {
+        text = (mode === 'advanced' ? (s.advText ?? s.profileText) : s.profileText).trimEnd() + '\n' + off(s.dw, s.ad).join('\n') + '\n';
+      }
+      const args = [...(ptr ? ['ptr=1'] : []), '@profile', ...common, 'json2=/out.json', 'html=/report.html'];
+      const input = (ptr ? 'ptr=1\n' : '') + text + '\n' + common.join('\n') + '\n';
+      clearInterval(this.timer);
+      this.setState({ screen: 'running', pct: 0, ran, error: '', qres: null, cres: null, progress: mode === 'compare' ? 'Simming ' + (actors.length + 1) + ' actors, one at a time' : 'Simming your character' });
+      const t0 = performance.now();
+      let best = 0;
+      const r = await runSim(text, args, ['/out.json', '/report.html'], (m) => {
+        const pct = 100 * Math.min(1, ((m.set || 1) - 1 + m.it / m.its) / (m.sets || 1));
+        if (pct > best) { best = pct; this.setState({ pct: Math.round(pct) }); }
+      });
+      const seconds = (performance.now() - t0) / 1000;
+      let j;
+      try { j = JSON.parse(r.files['/out.json']); } catch { j = null; }
+      if (!j) { this.setState({ screen: 'setup', error: 'The sim did not finish: ' + (errorsOf(r).slice(-2).join(' ') || r.rc) }); return; }
+      const ps = j.sim.players;
+      const common2 = { logs: (j.logs || []).map((l) => l.message), seconds, iterations: s.iters, level: ps[0].level, race: ps[0].race.charAt(0).toUpperCase() + ps[0].race.slice(1) };
+      if (mode === 'compare') {
+        const cres = Object.assign({ actors: ps.map((p) => ({ name: p.name, label: p.name, dps: p.collected_data.dps.mean, err: p.collected_data.dps.mean_std_dev, sd: p.collected_data.dps.std_dev })) }, common2);
+        this.setState({ screen: 'result', cres, html: r.files['/report.html'] || '', input });
+      } else {
+        const d = ps[0].collected_data.dps;
+        this.setState({ screen: 'result', qres: Object.assign({ dps: d.mean, err: d.mean_std_dev, abilities: abilities(ps[0]) }, common2), html: r.files['/report.html'] || '', input });
+      }
+    }
+    renderVals() {
+      const v = super.renderVals();
+      const s = this.state, ran = s.ran || {}, mode = this.mode();
+      const ptr = s.data === 'ptr';
+      v.sourceHref = 'https://github.com/ArcSim/simc-lab'; v.engineHref = 'https://github.com/ArcSim/simc/tree/arc-dw-rise';
+      v.discordHref = 'https://discord.gg/yMZmnFjUTd'; v.showHow = true;
+      v.importText = s.profileText;
+      v.importReadOnly = false;
+      v.importEdit = (ev) => this.edit(ev.target.value);
+      v.profSeg = [['sb', 'Stormbringer'], ['totemic', 'Totemic']].map(([id, label]) => ({ label, on: s.profile === id, style: s.profile === id ? SEG_ON : SEG_OFF, pick: () => this.loadDefault(id) }));
+      if (s.checking && !(P.char.cur && P.char.cur.name)) v.char = { name: 'Reading the profile...', line: '', ilvl: '', gear: [] };
+      if (s.charErr) v.char = { name: 'SimC could not read this profile', line: s.charErr, ilvl: '', gear: [] };
+      v.editorEditable = true; v.editorStatic = false;
+      v.editorText = s.advText ?? s.profileText;
+      v.editorEdit = (ev) => this.setState({ advText: ev.target.value });
+      v.fightStatic = false; v.fightPick = true; v.fight = s.fight;
+      v.pickFight = (ev) => this.setState({ fight: ev.target.value });
+      v.iterSeg = [[1000, '1,000'], [10000, '10,000']].map(([n, label]) => ({ label, on: s.iters === n, style: s.iters === n ? SEG_ON : SEG_OFF, pick: () => this.setState({ iters: n }) }));
+      v.runDisabled = s.checking || !(P.char.cur && P.char.cur.name);
+      if (s.error) v.simLine = s.error;
+      v.progressText = s.progress; v.progressSub = fmt(s.iters) + ' iterations, all CPU cores';
+      const meta = [ran.data === 'ptr' ? '12.2 PTR data' : 'Live data', FIGHTS[ran.fight] || 'Patchwerk', ran.targets + (ran.targets === 1 ? ' target' : ' targets'), fmt(ran.iters || s.iters) + ' iterations', 'simc ' + SIMC];
+      v.resultMeta = meta.join(' · ');
+      const res = s.qres || s.cres;
+      const mins = (x) => Math.floor(x / 60) + ':' + String(Math.round(x % 60)).padStart(2, '0');
+      v.details = [['Game data', ran.data === 'ptr' ? '12.2 PTR' : 'Live 12.1.7'], ['Fight style', FIGHTS[ran.fight] || 'Patchwerk'], ['Fight length', '5 min, varies 20%'],
+        ['Targets', String(ran.targets)], ['Iterations', fmt(ran.iters || s.iters)], ['Processing time', res ? mins(res.seconds) : '-'], ['Engine', 'simc ' + SIMC]].map(([k, val]) => ({ k, v: val }));
+      if (s.cres) {
+        const c = s.cres.actors[0];
+        v.fightLine = (ran.fight === 'Patchwerk' ? '5 minutes' : FIGHTS[ran.fight]) + ' · ' + (ran.targets === 1 ? '1 boss target' : ran.targets + ' targets');
+        v.cmpDetails = [['Sim run', 'just now'], ['Margin of error', '~' + fmt(1.96 * c.err) + ' DPS (' + (196 * c.err / c.dps).toFixed(2) + '%)'], ['Iterations', fmt(ran.iters)],
+          ['Processing time', mins(s.cres.seconds)], ['Game data', ran.data === 'ptr' ? '12.2 PTR' : 'Live 12.1.7'], ['Engine', 'simc ' + SIMC], ['Canary', 'on']].map(([k, val]) => ({ k, v: val }));
+      }
+      v.openReport = (ev) => { if (ev && ev.preventDefault) ev.preventDefault(); if (s.html) window.open(URL.createObjectURL(new Blob([s.html], { type: 'text/html' })), '_blank'); };
+      v.copyInput = () => { if (!s.input) return; navigator.clipboard.writeText(s.input); this.setState({ copied: true }); setTimeout(() => this.setState({ copied: false }), 1500); };
+      v.copyLabel = s.copied ? 'Copied' : 'Copy SimC input';
+      const builds = this.builds();
+      const tr = this.tree();
+      v.startSeg = builds.map((b) => ({ label: 'Copy of ' + b.label, on: tr.start === b.id, style: tr.start === b.id ? SEG_ON : SEG_OFF,
+        pick: () => this.setState({ tree: { taken: lib.cloneTaken(b.taken), start: b.id, name: 'Copy of ' + b.label }, focus: null, msg: '' }) }))
+        .concat([{ label: 'Blank', on: tr.start === 'blank', style: tr.start === 'blank' ? SEG_ON : SEG_OFF, pick: () => this.setState({ tree: { taken: lib.blankTaken(lib.heroSubOf(tr.taken) || 55), start: 'blank', name: 'New build' }, focus: null, msg: '' }) }]);
+      v.pasteTalents = s.pasteTalents;
+      v.pasteTalentsEdit = (ev) => {
+        const str = ev.target.value, taken = decode(str);
+        if (taken && lib.legal(taken)) this.setState({ pasteTalents: str, tree: { taken, start: 'paste', name: 'Pasted build' }, focus: null, msg: '' });
+        else this.setState({ pasteTalents: str, msg: str.trim() ? 'That is not an Enhancement talent string this tree can read.' : '' });
+      };
+      v.copyTreeString = () => navigator.clipboard.writeText(v.treeString);
+      if (!ptr && mode !== 'compare') v.stripHint = 'Both changes are 12.2: pick 12.2 PTR data to use them.';
+      return v;
+    }
+  }
+  window.__app = window.mountDC(document.getElementById('app'), window.BOARD_MARKUP, Page, { variant: 'quickCards' });
+})();

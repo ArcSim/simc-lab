@@ -9,6 +9,10 @@ const HERE = resolve(fileURLToPath(new URL('.', import.meta.url)));
 // The deploy copy uses build-wasm-pub: an engine build from one exact commit, with that commit in SIMC_COMMIT.
 const WEB = join(HERE, 'web'), MT = join(HERE, 'build-wasm-pub'), DIST = join(HERE, 'dist');
 const COMMIT = readFileSync(join(MT, 'SIMC_COMMIT'), 'utf8').trim();
+// The wasm must be newer than the export it claims to be built from (simc-src/SIMC_COMMIT is written at export).
+const EXPORTED = join(HERE, 'simc-src', 'SIMC_COMMIT');
+if (existsSync(EXPORTED) && readFileSync(EXPORTED, 'utf8').trim() === COMMIT && statSync(join(MT, 'simc.wasm')).mtimeMs < statSync(EXPORTED).mtimeMs)
+  throw new Error('build-wasm-pub/simc.wasm is older than the simc-src export of ' + COMMIT.slice(0, 9) + ': rebuild it first');
 const CAP = 25 * 1024 * 1024; // Cloudflare Pages per-file limit
 
 const wasm = join(MT, 'simc.wasm'), gz = join(MT, 'simc.wasm.gz');
@@ -20,10 +24,15 @@ if (!existsSync(gz) || statSync(gz).mtimeMs < statSync(wasm).mtimeMs) {
 rmSync(DIST, { recursive: true, force: true });
 mkdirSync(join(DIST, 'wasm'), { recursive: true });
 mkdirSync(join(DIST, 'profiles'), { recursive: true });
+mkdirSync(join(DIST, 'data'), { recursive: true });
 const html = readFileSync(join(WEB, 'index.html'), 'utf8');
-if (!html.includes('data-wasm="../build-wasm-mt"')) throw new Error('index.html: data-wasm marker not found');
-writeFileSync(join(DIST, 'index.html'), html.replace('data-wasm="../build-wasm-mt"', `data-wasm="wasm" data-simc="arc-dw-rise ${COMMIT.slice(0, 9)}"`));
-for (const f of ['lab.js', 'sim_worker.js']) cpSync(join(WEB, f), join(DIST, f));
+const DEV = 'data-wasm="../build-wasm-pub" data-raw="1"';
+if (!html.includes(DEV)) throw new Error('index.html: dev data-wasm/data-raw marker not found');
+// The hosted copy loads the gzipped engine (file size caps) and names the engine commit itself.
+writeFileSync(join(DIST, 'index.html'), html.replace(DEV, `data-wasm="wasm" data-simc="arc-dw-rise ${COMMIT.slice(0, 9)}"`));
+for (const f of ['dc.js', 'board.js', 'lab2.js', 'sim_worker.js']) cpSync(join(WEB, f), join(DIST, f));
+for (const f of ['enh_tree.json', 'icons.json', 'tooltips.json']) cpSync(join(WEB, 'data', f), join(DIST, 'data', f));
+cpSync(join(WEB, 'icons'), join(DIST, 'icons'), { recursive: true });
 for (const f of readdirSync(join(WEB, 'profiles'))) if (f.endsWith('.simc')) cpSync(join(WEB, 'profiles', f), join(DIST, 'profiles', f));
 cpSync(join(MT, 'simc.js'), join(DIST, 'wasm', 'simc.js'));
 cpSync(gz, join(DIST, 'wasm', 'simc.wasm.gz'));
