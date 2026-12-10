@@ -28,8 +28,10 @@ mkdirSync(join(DIST, 'data'), { recursive: true });
 const html = readFileSync(join(WEB, 'index.html'), 'utf8');
 const DEV = 'data-wasm="../build-wasm-pub" data-raw="1"';
 if (!html.includes(DEV)) throw new Error('index.html: dev data-wasm/data-raw marker not found');
-// The hosted copy loads the gzipped engine (file size caps) and names the engine commit itself.
-writeFileSync(join(DIST, 'index.html'), html.replace(DEV, `data-wasm="wasm" data-simc="arc-dw-rise ${COMMIT.slice(0, 9)}"`));
+// The hosted copy loads the gzipped engine (file size caps) and names the engine commit itself. The base keeps
+// relative paths working on stored share links (/r/<id>), which the function in functions/r serves.
+if (!html.includes('<head>\n')) throw new Error('index.html: <head> line not found');
+writeFileSync(join(DIST, 'index.html'), html.replace(DEV, `data-wasm="wasm" data-simc="arc-dw-rise ${COMMIT.slice(0, 9)}"`).replace('<head>\n', '<head>\n<base href="/">\n'));
 for (const f of ['dc.js', 'board.js', 'lab2.js', 'sim_worker.js']) cpSync(join(WEB, f), join(DIST, f));
 for (const f of ['enh_tree.json', 'icons.json', 'tooltips.json']) cpSync(join(WEB, 'data', f), join(DIST, 'data', f));
 cpSync(join(WEB, 'icons'), join(DIST, 'icons'), { recursive: true });

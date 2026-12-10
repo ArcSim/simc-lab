@@ -15,8 +15,10 @@ any time. For official numbers use SimulationCraft or Raidbots.
 - Quick Sim runs one sim with the switches you picked and shows the normal SimulationCraft report.
 - Compare runs every variant as its own full actor in one sim (`single_actor_batch=1`). Variants can have their own
   talent builds, picked on a talent tree that enforces the game's gates and point caps, and any variant can be renamed.
-- Copy share link puts the setup and the result in the link itself (no server). Opening it shows the same result;
-  Run sim again re-sims it in the viewer's browser.
+- Copy share link stores the finished run (setup, result and the full report) and copies a short `/r/<id>` link.
+  Opening it shows the same result without re-simming, and Full HTML report opens the stored report. Links last
+  30 days. Where storing is not available, the link carries the setup and result in itself (`#s=`), and those links
+  keep working.
 
 ## Build
 
@@ -24,7 +26,8 @@ any time. For official numbers use SimulationCraft or Raidbots.
 2. Build the engine from a checkout of the `arc-dw-rise` branch:
    `sh build/build_wasm.sh <path to the simc checkout> build-wasm-pub`
 3. `node serve.mjs` serves the page on http://127.0.0.1:8765/web/ with that engine (`PORT` changes the port).
-4. `node make_dist.mjs` assembles the static site in `dist/`; `node serve.mjs dist` tests it as it will be hosted.
+4. `node make_dist.mjs` assembles the static site in `dist/`; `node serve.mjs dist` tests it as it will be hosted
+   (without share storage). `npx wrangler pages dev dist --kv SHARES` runs it with the share links on local storage.
 
 The page needs cross-origin isolation (it uses threads), so a host must send
 `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`. `make_dist.mjs` writes
@@ -37,6 +40,8 @@ them in a `_headers` file for Cloudflare Pages. The engine is about 106 MiB, so 
 - `web/sim_worker.js`: runs the engine in a worker.
 - `web/data/`: the Enhancement talent tree, the spell-to-icon map and the tooltip text. `web/icons/`: the icons.
 - `web/profiles/`: the default characters.
+- `functions/`, `server/share.js`: the short share links (Cloudflare Pages Functions, stored in a KV namespace bound
+  as `SHARES`, see `wrangler.jsonc`). Stored reports are served with a locked-down Content-Security-Policy.
 
 ## License
 

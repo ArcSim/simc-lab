@@ -2,7 +2,8 @@
 // SimC Lab page: the board's own component (web/board.js, from Lab2.dc.html) fed by real simc runs.
 // Quick Sim = one sim of the character with the switches on. Compare = every actor written out in full,
 // single_actor_batch=1. Talent strings use simc's export format (every Shaman node sorted by id).
-// Share links carry the setup and the result in the URL hash (deflate + base64url), so no server is involved.
+// Share links: the hosted site stores the run (summary plus gzipped report) and hands back /r/<id>; where that
+// fails (the dev page, storage full), the link carries the setup and the result in the URL hash instead.
 
 const WASM_DIR = document.documentElement.dataset.wasm || 'wasm';
 const RAW = document.documentElement.dataset.raw === '1' ? '&raw=1' : '';
@@ -34,11 +35,16 @@ const errorsOf = (r) => (r.stderr || []).filter((l) => /error|unknown option|cou
 function abilities(p, top = 8) {
   const out = new Map(), ids = new Map();
   const add = (k, v, id) => { out.set(k, (out.get(k) || 0) + v); if (!ids.has(k)) ids.set(k, id); };
-  for (const s of p.stats || []) if (s.type === 'damage' && s.portion_aps) add(s.spell_name || ({ main_hand: 'Melee (main hand)', off_hand: 'Melee (off hand)' })[s.name] || pretty(s.name), s.portion_aps.mean, s.name === 'main_hand' || s.name === 'off_hand' ? 6603 : s.id);
+  // A parent action (Stormstrike, Thorim's Invocation) often deals nothing itself: its hits are child rows, grouped under it as in simc's own report.
+  // A pet's portion_aps is per second of the pet's own uptime; its share of the owner's damage is portion_amount.
+  const total = (p.collected_data && p.collected_data.dps && p.collected_data.dps.mean) || 0;
+  const own = (s, pet) => (s.type !== 'damage' ? 0 : pet ? (s.portion_amount || 0) * total : s.portion_aps ? s.portion_aps.mean : 0);
+  const dps = (s, pet) => own(s, pet) + (s.children || []).reduce((a, c) => a + dps(c, pet), 0);
+  for (const s of p.stats || []) { const v = dps(s); if (v > 0) add(s.spell_name || ({ main_hand: 'Melee (main hand)', off_hand: 'Melee (off hand)' })[s.name] || pretty(s.name), v, s.name === 'main_hand' || s.name === 'off_hand' ? 6603 : s.id); }
   for (const [pet, stats] of Object.entries(p.stats_pets || {})) {
-    const dmg = stats.filter((s) => s.type === 'damage' && s.portion_aps);
-    const best = dmg.reduce((a, s) => (!a || s.portion_aps.mean > a.portion_aps.mean ? s : a), null);
-    for (const s of dmg) add(pretty(pet) + ' (pet)', s.portion_aps.mean, best && best.id);
+    const dmg = stats.map((s) => [s, dps(s, true)]).filter(([, v]) => v > 0);
+    const best = dmg.reduce((a, b) => (!a || b[1] > a[1] ? b : a), null);
+    for (const [, v] of dmg) add(pretty(pet) + ' (pet)', v, best && best[0].id);
   }
   return [...out.entries()].sort((a, b) => b[1] - a[1]).slice(0, top).map(([k, v]) => [k, v, ids.get(k) || 0]);
 }
@@ -58,6 +64,40 @@ async function unpack(code) {
   const bin = atob(code.replace(/-/g, '+').replace(/_/g, '/'));
   const z = new Blob([Uint8Array.from(bin, (c) => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
   return JSON.parse(await new Response(z).text());
+}
+async function gzip(text) {
+  return new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'))).blob();
+}
+// A stored link opens at <home>r/<id>; home is where the page itself lives.
+const STORED = location.pathname.match(/^(.*\/)r\/([A-Za-z0-9]{8})\/?$/);
+const HOME = STORED ? STORED[1] : location.pathname.replace(/[^/]*$/, '');
+// Links come from other people: every field is coerced to what the page expects before it reaches the state.
+function clean(p) {
+  if (!p || typeof p !== 'object' || p.v !== 1 || !p.r || typeof p.r !== 'object') return null;
+  const num = (x) => (Number.isFinite(Number(x)) ? Number(x) : 0);
+  const str = (x, n) => String(x == null ? '' : x).slice(0, n);
+  const arr = (x) => (Array.isArray(x) ? x : []);
+  const m = ['quick', 'advanced', 'compare'].includes(p.m) ? p.m : 'quick';
+  const r = p.r;
+  const out = { v: 1, m, d: p.d === 'ptr' ? 'ptr' : 'live', t: Math.min(20, Math.max(1, Math.round(num(p.t)) || 1)), i: num(p.i) === 1000 ? 1000 : 10000,
+    f: FIGHTS[p.f] ? p.f : 'Patchwerk', dw: p.dw ? 1 : 0, ad: p.ad ? 1 : 0, p: str(p.p, 60000), x: p.x == null ? null : str(p.x, 60000), at: num(p.at), e: str(p.e, 80),
+    a: arr(p.a).slice(0, 12).map((a) => [str(arr(a)[0], 60), str(arr(a)[1], 40), arr(a)[2] ? 1 : 0, arr(a)[3] ? 1 : 0]),
+    c: arr(p.c).slice(0, 12).map((c) => [str(arr(c)[0], 40), str(arr(c)[1], 80), str(arr(c)[2], 400)]),
+    n: Object.fromEntries(Object.entries(p.n && typeof p.n === 'object' ? p.n : {}).slice(0, 24).map(([k, v]) => [str(k, 40), str(v, 80)])) };
+  const base = { s: num(r.s), lv: num(r.lv), rc: str(r.rc, 30) };
+  if (m === 'compare') out.r = Object.assign({ a: arr(r.a).slice(0, 12).map((x) => [num(arr(x)[0]), num(arr(x)[1])]), l: arr(r.l).slice(0, 8).map((l) => str(l, 300)) }, base);
+  else out.r = Object.assign({ dps: num(r.dps), err: num(r.err), ab: arr(r.ab).slice(0, 12).map((x) => [str(arr(x)[0], 80), num(arr(x)[1]), num(arr(x)[2])]) }, base);
+  if (m === 'compare' && (!out.a.length || out.a.length !== out.r.a.length)) return null;
+  return out;
+}
+// Starts the clipboard write inside the click, with the link still on its way (Safari and Firefox need that).
+function copyWhenReady(urlP) {
+  const plain = () => urlP.then((u) => navigator.clipboard.writeText(u));
+  try {
+    if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write)
+      return navigator.clipboard.write([new ClipboardItem({ 'text/plain': urlP.then((u) => new Blob([u], { type: 'text/plain' })) })]).catch(plain).catch(() => {});
+  } catch { /* fall through */ }
+  return plain().catch(() => { /* the address bar holds the link too */ });
 }
 
 (async () => {
@@ -95,17 +135,31 @@ async function unpack(code) {
   class Page extends lib.Component {
     state = Object.assign({}, this.state, { profile: 'sb', profileText: '', advText: null, checking: false, charErr: '', iters: 10000, fight: 'Patchwerk',
       qres: null, cres: null, html: '', input: '', error: '', copied: false, pasteTalents: '', progress: 'Starting', importTalents: '', hero: '',
-      shared: false, ranAt: 0, linkCopied: false });
+      shared: false, ranAt: 0, linkCopied: false, sharing: false, storedId: '', storedReport: false });
     componentDidMount() {
       fetch(DEFAULTS.totemic).then((r) => r.text()).then((t) => { P.text.totemic = t.split('\n'); });
       const m = location.hash.match(/^#s=([\w-]+)$/);
-      if (m) this.loadShared(m[1]); else this.loadDefault('sb');
+      if (STORED) this.loadStored(STORED[2]);
+      else if (m) this.loadShared(m[1]);
+      else this.loadDefault('sb');
     }
-    // A share link: restore the setup, read the profile, then show the result it carries (no full report: rerun for that).
+    // A stored link: the result and, when there is one, the full report live on the site.
+    async loadStored(id) {
+      let got = null;
+      try { got = await fetch(HOME + 'api/r/' + id).then((r) => (r.ok ? r.json() : null)); } catch { got = null; }
+      const p = got && clean(got.p);
+      if (!p) { await this.loadDefault('sb'); this.setState({ error: 'This share link has expired or does not exist.' }); return; }
+      await this.showShared(p, { storedId: id, storedReport: !!got.h });
+    }
+    // A hash link carries the result itself (no full report: rerun for that).
     async loadShared(code) {
       let p = null;
-      try { p = await unpack(code); } catch { p = null; }
-      if (!p || p.v !== 1) { this.loadDefault('sb'); return; }
+      try { p = clean(await unpack(code)); } catch { p = null; }
+      if (!p) { this.loadDefault('sb'); return; }
+      await this.showShared(p, {});
+    }
+    // Restore the setup, read the profile, then show the result the link carries.
+    async showShared(p, stored) {
       const custom = (p.c || []).map(([id, label, str]) => ({ id, label, taken: decode(str) })).filter((b) => b.taken);
       const actors = (p.a || []).map(([name, build, dw, ad]) => ({ name, build, dw: !!dw, ad: !!ad }));
       this.setState({ mode: p.m, data: p.d, targets: p.t, iters: p.i, fight: p.f, dw: !!p.dw, ad: !!p.ad, custom, names: p.n || {}, actors: actors.length ? actors : null });
@@ -118,11 +172,43 @@ async function unpack(code) {
       const r = p.r, base = { logs: r.l || [], seconds: r.s, iterations: p.i, level: r.lv, race: r.rc };
       const res = p.m === 'compare' ? { cres: Object.assign({ actors: r.a.map(([dps, err]) => ({ name: '', label: '', dps, err, sd: 0 })) }, base) }
         : { qres: Object.assign({ dps: r.dps, err: r.err, abilities: r.ab || [] }, base) };
-      this.setState(Object.assign({ screen: 'result', ran, html: '', input, shared: true, ranAt: p.at || 0, linkEngine: p.e || '' }, res));
+      this.setState(Object.assign({ screen: 'result', ran, html: '', input, shared: true, ranAt: p.at || 0, linkEngine: p.e || '', storedId: '', storedReport: false }, stored, res));
     }
-    async shareLink() {
+    // Copy share link: store the run and copy /r/<id>; without the store (dev page, limit reached) copy a hash link.
+    shareLink() {
+      const s = this.state;
+      if (!s.ran || !(s.qres || s.cres) || s.sharing) return;
+      const urlP = this.makeLink();
+      copyWhenReady(urlP);
+      this.setState({ sharing: true });
+      urlP.then((url) => {
+        // A run started while the link was on its way: the link belongs to the old result, so leave the page alone.
+        if (!this.sameResult(s)) { this.setState({ sharing: false }); return; }
+        history.replaceState(null, '', url);
+        this.setState({ sharing: false, linkCopied: true });
+        setTimeout(() => this.setState({ linkCopied: false }), 1500);
+      });
+    }
+    sameResult(s) { return this.state.screen === 'result' && this.state.qres === s.qres && this.state.cres === s.cres; }
+    async makeLink() {
+      const s = this.state, here = location.origin + HOME;
+      if (s.storedId) return here + 'r/' + s.storedId;
+      const p = this.payload();
+      try {
+        const fd = new FormData();
+        fd.append('s', JSON.stringify(p));
+        if (s.html) fd.append('h', await gzip(s.html), 'report.html.gz');
+        const res = await fetch(HOME + 'api/share', { method: 'POST', body: fd });
+        const got = res.ok ? await res.json() : null;
+        if (got && /^[A-Za-z0-9]{8}$/.test(got.id)) {
+          if (this.sameResult(s)) this.setState({ storedId: got.id, storedReport: !!s.html });
+          return here + 'r/' + got.id;
+        }
+      } catch { /* fall back to a hash link */ }
+      return here + '#s=' + (await pack(p));
+    }
+    payload() {
       const s = this.state, ran = s.ran;
-      if (!ran || !(s.qres || s.cres)) return;
       const ids = new Set(ran.actors.map((a) => a.build));
       const p = { v: 1, m: ran.mode, d: ran.data, t: ran.targets, i: ran.iters, f: ran.fight, dw: ran.dw ? 1 : 0, ad: ran.ad ? 1 : 0,
         p: DEFAULTS[s.profile] ? s.profile : stripProfile(s.profileText), at: s.ranAt || Date.now(), e: (s.shared && s.linkEngine) || SIMC };
@@ -137,11 +223,7 @@ async function unpack(code) {
         const q = s.qres;
         p.r = { dps: round1(q.dps), err: round1(q.err), ab: q.abilities.map(([n, d, id]) => [n, Math.round(d), id]), s: round1(q.seconds), lv: q.level, rc: q.race };
       }
-      const url = location.origin + location.pathname + '#s=' + (await pack(p));
-      history.replaceState(null, '', url);
-      try { await navigator.clipboard.writeText(url); } catch { /* the address bar holds the link too */ }
-      this.setState({ linkCopied: true });
-      setTimeout(() => this.setState({ linkCopied: false }), 1500);
+      return p;
     }
     profileKey() { return 'cur'; }
     quickResult() { return this.state.qres; }
@@ -219,9 +301,9 @@ async function unpack(code) {
       if (!P.char.cur || !P.char.cur.name) return;
       const { ran, text, args, input } = this.buildRun();
       // A new run replaces whatever share link is in the address bar.
-      if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+      if (location.hash || location.pathname !== HOME) history.replaceState(null, '', HOME + location.search);
       clearInterval(this.timer);
-      this.setState({ screen: 'running', pct: 0, ran, error: '', qres: null, cres: null, shared: false, progress: mode === 'compare' ? 'Simming ' + ran.actors.length + ' actors' : 'Simming your character' });
+      this.setState({ screen: 'running', pct: 0, ran, error: '', qres: null, cres: null, shared: false, storedId: '', storedReport: false, progress: mode === 'compare' ? 'Simming ' + ran.actors.length + ' actors' : 'Simming your character' });
       const t0 = performance.now();
       let best = 0;
       const r = await runSim(text, args, ['/out.json', '/report.html'], (m) => {
@@ -277,10 +359,14 @@ async function unpack(code) {
         v.cmpDetails = [['Sim run', when], ['Margin of error', '~' + fmt(1.96 * c.err) + ' DPS (' + (196 * c.err / c.dps).toFixed(2) + '%)'], ['Iterations', fmt(ran.iters)],
           ['Processing time', mins(s.cres.seconds)], ['Game data', ran.data === 'ptr' ? '12.2 PTR' : 'Live 12.1.7'], ['Engine', 'simc ' + engine]].map(([k, val]) => ({ k, v: val }));
       }
-      v.hasReport = !!s.html;
+      v.hasReport = !!s.html || s.storedReport;
       v.share = () => this.shareLink();
-      v.shareLabel = s.linkCopied ? 'Link copied' : 'Copy share link';
-      v.openReport = (ev) => { if (ev && ev.preventDefault) ev.preventDefault(); if (s.html) window.open(URL.createObjectURL(new Blob([s.html], { type: 'text/html' })), '_blank'); };
+      v.shareLabel = s.sharing ? 'Making link...' : s.linkCopied ? 'Link copied' : 'Copy share link';
+      v.openReport = (ev) => {
+        if (ev && ev.preventDefault) ev.preventDefault();
+        if (s.html) window.open(URL.createObjectURL(new Blob([s.html], { type: 'text/html' })), '_blank');
+        else if (s.storedId && s.storedReport) window.open(HOME + 'r/' + s.storedId + '/report', '_blank', 'noopener');
+      };
       v.copyInput = () => { if (!s.input) return; navigator.clipboard.writeText(s.input); this.setState({ copied: true }); setTimeout(() => this.setState({ copied: false }), 1500); };
       v.copyLabel = s.copied ? 'Copied' : 'Copy SimC input';
       const builds = this.builds();

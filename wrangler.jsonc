@@ -1,0 +1,10 @@
+// Pages project simc-lab: static page from dist/, share links from functions/ (stored in the SHARES KV namespace).
+// Deploy from this folder: node make_dist.mjs, then npx wrangler@4 pages deploy dist --project-name simc-lab --branch main
+{
+  "name": "simc-lab",
+  "pages_build_output_dir": "./dist",
+  "compatibility_date": "2026-11-01",
+  "kv_namespaces": [
+    { "binding": "SHARES", "id": "aa1c1ae0c02f427faf2812485b277c9c" }
+  ]
+}
