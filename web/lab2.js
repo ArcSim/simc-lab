@@ -8,6 +8,10 @@
 const WASM_DIR = document.documentElement.dataset.wasm || 'wasm';
 const RAW = document.documentElement.dataset.raw === '1' ? '&raw=1' : '';
 let SIMC = document.documentElement.dataset.simc || '';
+// The hosted page names its build (make_dist), so a newer deploy can offer a reload; the dev page has none and never asks.
+const BUILD = document.documentElement.dataset.build || '';
+// Engine files keep a day-long browser cache, so their URLs carry the engine's own hash: a new engine is a new URL.
+const WV = document.documentElement.dataset.wv ? '&v=' + encodeURIComponent(document.documentElement.dataset.wv) : '';
 const THREADS = Math.max(1, Math.min(navigator.hardwareConcurrency || 4, 36));
 const DEFAULTS = { sb: 'profiles/MID2_Shaman_Enhancement.simc', totemic: 'profiles/MID2_Shaman_Enhancement_Totemic.simc',
   sb_st: 'profiles/12.2_sb_st_S2.simc', sb_aoe: 'profiles/12.2_sb_aoe_S2.simc', sb_hh: 'profiles/12.2_sb_hothand_S3.simc',
@@ -57,7 +61,7 @@ const SEG_OFF = 'background: #1A2539; border: 1px solid #2D3D5C; color: #A9B8CD;
 
 function runSim(profileText, args, outputs, onProgress) {
   return new Promise((resolve) => {
-    const w = new Worker(`sim_worker.js?wasm=${encodeURIComponent(WASM_DIR)}${RAW}`);
+    const w = new Worker(`sim_worker.js?wasm=${encodeURIComponent(WASM_DIR)}${RAW}${WV}`);
     w.onmessage = (ev) => { const m = ev.data; if (m.type === 'progress') { if (onProgress) onProgress(m); return; } w.terminate(); resolve(m); };
     w.onerror = (e) => { w.terminate(); resolve({ rc: 'worker error: ' + (e.message || e), files: {}, stderr: [] }); };
     w.postMessage({ id: 1, profileText, args, outputs });
@@ -113,8 +117,9 @@ async function gzip(text) {
 const STORED = location.pathname.match(/^(.*\/)r\/([A-Za-z0-9]{8})\/?$/);
 const HOME = STORED ? STORED[1] : location.pathname.replace(/[^/]*$/, '');
 // Links come from other people: every field is coerced to what the page expects before it reaches the state.
-function clean(p) {
-  if (!p || typeof p !== 'object' || p.v !== 1 || !p.r || typeof p.r !== 'object') return null;
+// A setup kept over a reload for a new build may have no result yet; a link always carries one.
+function clean(p, kept) {
+  if (!p || typeof p !== 'object' || p.v !== 1 || (!kept && (!p.r || typeof p.r !== 'object'))) return null;
   const num = (x) => (Number.isFinite(Number(x)) ? Number(x) : 0);
   const str = (x, n) => String(x == null ? '' : x).slice(0, n);
   const arr = (x) => (Array.isArray(x) ? x : []);
@@ -125,11 +130,17 @@ function clean(p) {
     a: arr(p.a).slice(0, 12).map((a) => [str(arr(a)[0], 60), str(arr(a)[1], 40), arr(a)[2] ? 1 : 0, arr(a)[3] ? 1 : 0, tierOf(arr(a)[4]), arr(a)[5] ? 1 : 0]), tr: tierOf(p.tr),
     c: arr(p.c).slice(0, 12).map((c) => [str(arr(c)[0], 40), str(arr(c)[1], 80), str(arr(c)[2], 400)]),
     n: Object.fromEntries(Object.entries(p.n && typeof p.n === 'object' ? p.n : {}).slice(0, 24).map(([k, v]) => [str(k, 40), str(v, 80)])) };
+  if (!r || typeof r !== 'object') return out;
   const base = { s: num(r.s), lv: num(r.lv), rc: str(r.rc, 30) };
   if (m === 'compare') out.r = Object.assign({ a: arr(r.a).slice(0, 12).map((x) => [num(arr(x)[0]), num(arr(x)[1])]), l: arr(r.l).slice(0, 8).map((l) => str(l, 300)) }, base);
   else out.r = Object.assign({ nm: str(r.nm, 60), dps: num(r.dps), err: num(r.err), ab: arr(r.ab).slice(0, 12).map((x) => [str(arr(x)[0], 80), num(arr(x)[1]), num(arr(x)[2])]) }, base);
   if (m === 'compare' && (!out.a.length || out.a.length !== out.r.a.length)) return null;
   return out;
+}
+// A reload for a new build hands the setup over in this tab's session storage, read once.
+const KEPT = 'simclab.reload';
+function takeKept() {
+  try { const k = sessionStorage.getItem(KEPT) || ''; sessionStorage.removeItem(KEPT); return /^[\w-]+$/.test(k) ? k : ''; } catch { return ''; }
 }
 // Starts the clipboard write inside the click, with the link still on its way (Safari and Firefox need that).
 function copyWhenReady(urlP) {
@@ -217,10 +228,70 @@ function copyWhenReady(urlP) {
     // The page opens on the best single-target build and set of the reference runs (Arc, Dec 10).
     loadTop() { const t = lib.topST(); return this.loadDefault(t ? t.id : 'sb', t ? t.ver : undefined); }
     componentDidMount() {
-      const m = location.hash.match(/^#s=([\w-]+)$/);
-      if (STORED) this.loadStored(STORED[2]);
+      const m = location.hash.match(/^#s=([\w-]+)$/), kept = takeKept();
+      if (kept) this.loadShared(kept, true);
+      else if (STORED) this.loadStored(STORED[2]);
       else if (m) this.loadShared(m[1]);
       else this.loadTop();
+      this.watchBuild();
+    }
+    // A newer deploy (version.json names another build) offers a reload: looked up every 5 minutes and when the tab is back.
+    watchBuild() {
+      if (!BUILD) return;
+      let last = 0;
+      const look = async () => {
+        if (this.state.newBuild || Date.now() - last < 60000) return;
+        last = Date.now();
+        try {
+          const got = await fetch(HOME + 'version.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null));
+          if (got && got.build && got.build !== BUILD) this.setState({ newBuild: true });
+        } catch { /* offline: look again later */ }
+      };
+      setInterval(look, 300000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
+    }
+    // The new-build bar floats over the page, so nothing moves; it waits while a sim runs (a reload would end it).
+    syncNewBuild() {
+      const s = this.state, on = s.newBuild && !s.newBuildHidden && s.screen !== 'running';
+      let el = document.getElementById('newBuild');
+      if (!on) { if (el) el.remove(); return; }
+      if (el) return;
+      el = document.createElement('div');
+      el.id = 'newBuild';
+      el.setAttribute('role', 'status');
+      el.style.cssText = 'position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:1000;display:flex;align-items:center;gap:14px;padding:8px 8px 8px 16px;'
+        + 'background:#121A28;border:1px solid #5B9DF0;color:#E6EDF8;font-family:Barlow,sans-serif;font-size:15px;white-space:nowrap;box-shadow:0 6px 24px rgba(0,0,0,.45)';
+      const text = document.createElement('span');
+      text.textContent = 'SimC Lab was updated.';
+      const go = document.createElement('button');
+      go.textContent = 'Reload';
+      go.title = 'Reloads the page; your setup stays';
+      go.style.cssText = 'min-height:36px;padding:6px 18px;font-weight:600;background:#2F6FB8;border:1px solid #5B9DF0;color:#FFFFFF';
+      go.onclick = () => this.reloadNew();
+      const no = document.createElement('button');
+      no.textContent = '×';
+      no.title = 'Not now';
+      no.setAttribute('aria-label', 'Not now');
+      no.style.cssText = 'min-height:36px;min-width:36px;padding:0;background:none;border:none;color:#A9B8CD;font-size:22px;line-height:1';
+      no.onclick = () => this.setState({ newBuildHidden: true });
+      el.append(text, go, no);
+      document.body.appendChild(el);
+    }
+    // Reload for a new build, keeping the setup and the result on screen; a stored link that is still on screen reloads as itself.
+    async reloadNew() {
+      const s = this.state, shown = s.screen === 'result' && s.ran && (s.qres || s.cres);
+      try {
+        if (!(shown && s.storedId && location.pathname.endsWith('/r/' + s.storedId))) sessionStorage.setItem(KEPT, await pack(shown ? this.payload() : this.setupPayload()));
+      } catch { /* reload without it */ }
+      location.reload();
+    }
+    // The setup as it stands, in the link format with no result: what a reload for a new build keeps.
+    setupPayload() {
+      const s = this.state;
+      return { v: 1, m: this.mode(), d: s.data, t: s.targets, i: s.iters, f: s.fight, dw: s.dw ? 1 : 0, ad: s.ad ? 1 : 0, tr: s.tier || 0,
+        p: DEFAULTS[s.profile] ? s.profile : stripProfile(s.profileText), x: s.advText == null ? null : stripProfile(s.advText), at: 0, e: SIMC,
+        a: (s.actors || []).map((a) => [a.name || '', a.build, a.dw ? 1 : 0, a.ad ? 1 : 0, a.tier || 0, a.src === 'build' ? 1 : 0]),
+        c: (s.custom || []).map((b) => [b.id, b.label, lib.encode(b.taken)]), n: s.names || {} };
     }
     // A stored link: the result and, when there is one, the full report live on the site.
     async loadStored(id) {
@@ -231,9 +302,9 @@ function copyWhenReady(urlP) {
       await this.showShared(p, { storedId: id, storedReport: !!got.h });
     }
     // A hash link carries the result itself (no full report: rerun for that).
-    async loadShared(code) {
+    async loadShared(code, kept) {
       let p = null;
-      try { p = clean(await unpack(code)); } catch { p = null; }
+      try { p = clean(await unpack(code), kept); } catch { p = null; }
       if (!p) { this.loadTop(); return; }
       await this.showShared(p, {});
     }
@@ -457,6 +528,7 @@ function copyWhenReady(urlP) {
     renderVals() {
       const v = super.renderVals();
       setTimeout(() => this.syncTimeline(), 0);
+      setTimeout(() => this.syncNewBuild(), 0);
       const s = this.state, ran = s.ran || {}, mode = this.mode();
       const ptr = s.data === 'ptr';
       v.sourceHref = 'https://github.com/ArcSim/simc-lab'; v.engineHref = 'https://github.com/ArcSim/simc/tree/arc-dw-rise';

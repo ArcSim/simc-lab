@@ -1,5 +1,11 @@
 # SimC Lab changelog
 
+## Dec 11, 2026 (second update)
+
+- The page now tells you when a new version of SimC Lab is out. Click Reload: your setup and your last result stay.
+- Engine: brought up to date with SimulationCraft (live game data build 71401). The builds' numbers do not change.
+- Fixed: after an engine update, your browser could keep running the old engine for up to a day.
+
 ## Dec 11, 2026
 
 - **12.2 build cards:** Stormbringer single target, AoE and Hot Hand; Totemic single target and AoE; plus SimC's own

@@ -5,14 +5,16 @@ const PARAMS = new URL(self.location.href).searchParams;
 const WASM = PARAMS.get('wasm') || 'wasm';
 // ?raw=1 (the dev page): load simc.wasm as built; hosting ships the gzipped copy, which make_dist keeps current.
 const RAW = PARAMS.get('raw') === '1';
-if (self.name === 'em-pthread') importScripts(`${WASM}/simc.js`);
+// ?v=<engine hash> (the hosted page): the engine files are cached for a day, so each engine gets its own URLs.
+const V = PARAMS.get('v') ? '?v=' + encodeURIComponent(PARAMS.get('v')) : '';
+if (self.name === 'em-pthread') importScripts(`${WASM}/simc.js${V}`);
 else {
-  importScripts(`${WASM}/simc.js`);
+  importScripts(`${WASM}/simc.js${V}`);
   // Static hosts cap file size (Cloudflare Pages 25 MiB), so the 106 MiB wasm ships gzipped and is unpacked here.
   // A server that already decoded it (Content-Encoding) hands over plain wasm, which starts with "\0asm".
   async function wasmBytes() {
     if (RAW) return (await fetch(`${WASM}/simc.wasm`)).arrayBuffer();
-    const buf = new Uint8Array(await (await fetch(`${WASM}/simc.wasm.gz`)).arrayBuffer());
+    const buf = new Uint8Array(await (await fetch(`${WASM}/simc.wasm.gz${V}`)).arrayBuffer());
     if (buf[0] !== 0x1f || buf[1] !== 0x8b) return buf.buffer;
     return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   }

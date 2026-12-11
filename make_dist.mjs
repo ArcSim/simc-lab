@@ -1,7 +1,8 @@
 // Builds dist/: the SimC Lab page as a static site (Cloudflare Pages layout). Publishes nothing.
 // node make_dist.mjs   then test with: node serve.mjs dist
+import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
@@ -31,7 +32,6 @@ if (!html.includes(DEV)) throw new Error('index.html: dev data-wasm/data-raw mar
 // The hosted copy loads the gzipped engine (file size caps) and names the engine commit itself. The base keeps
 // relative paths working on stored share links (/r/<id>), which the function in functions/r serves.
 if (!html.includes('<head>\n')) throw new Error('index.html: <head> line not found');
-writeFileSync(join(DIST, 'index.html'), html.replace(DEV, `data-wasm="wasm" data-simc="arc-dw-rise ${COMMIT.slice(0, 9)}"`).replace('<head>\n', '<head>\n<base href="/">\n'));
 for (const f of ['dc.js', 'board.js', 'timeline.js', 'lab2.js', 'sim_worker.js']) cpSync(join(WEB, f), join(DIST, f));
 for (const f of ['enh_tree.json', 'icons.json', 'tooltips.json', 'tl_icons.json', 'builds.json']) cpSync(join(WEB, 'data', f), join(DIST, 'data', f));
 cpSync(join(WEB, 'icons'), join(DIST, 'icons'), { recursive: true });
@@ -41,8 +41,22 @@ cpSync(gz, join(DIST, 'wasm', 'simc.wasm.gz'));
 // Threads need SharedArrayBuffer, which needs cross-origin isolation on every page and worker.
 writeFileSync(join(DIST, '_headers'), [
   '/*', '  Cross-Origin-Opener-Policy: same-origin', '  Cross-Origin-Embedder-Policy: require-corp', '  Cross-Origin-Resource-Policy: same-origin',
-  '/wasm/*', '  Cache-Control: public, max-age=86400', '',
+  '/wasm/*', '  Cache-Control: public, max-age=86400', '/version.json', '  Cache-Control: no-store', '',
 ].join('\n'));
+// The engine files keep a day-long cache, so their URLs carry the engine's own hash (data-wv). The build hash covers
+// every file the page loads: an open page compares it with version.json and offers a reload after a deploy.
+const hashFiles = (files) => {
+  const h = createHash('sha256');
+  for (const f of files) h.update(relative(DIST, f).replace(/\\/g, '/') + '\n').update(readFileSync(f));
+  return h.digest('hex').slice(0, 12);
+};
+const WV = hashFiles([join(DIST, 'wasm', 'simc.js'), join(DIST, 'wasm', 'simc.wasm.gz')]);
+const page = html.replace(DEV, `data-wasm="wasm" data-simc="arc-dw-rise ${COMMIT.slice(0, 9)}" data-wv="${WV}"`).replace('<head>\n', '<head>\n<base href="/">\n');
+const files = readdirSync(DIST, { recursive: true }).map((f) => join(DIST, f)).filter((p) => statSync(p).isFile()).sort();
+const BUILD = createHash('sha256').update(page).update(hashFiles(files)).digest('hex').slice(0, 12);
+writeFileSync(join(DIST, 'index.html'), page.replace(' data-wv="', ` data-build="${BUILD}" data-wv="`));
+writeFileSync(join(DIST, 'version.json'), JSON.stringify({ build: BUILD }) + '\n');
+console.log('build', BUILD, 'engine files', WV);
 
 let total = 0, bad = 0;
 const walk = (dir) => {
