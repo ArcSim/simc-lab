@@ -12,16 +12,25 @@ any time. For official numbers use SimulationCraft or Raidbots.
   [ArcSim/simc](https://github.com/ArcSim/simc/tree/arc-dw-rise), compiled to WebAssembly with Emscripten.
 - Two switches (Enhancement Shaman, 12.2 data): the 12.2 Doom Winds proc (off = `shaman.asc_dw_rise=0` and
   `shaman.asc_dw_proc_duration=10`) and the 12.2 Arc Discharge rework (off = `shaman.ad_122=0`).
-- The 12.2 tier set card puts the Season 3 set in place of the Season 2 set: Season 3 2pc keeps Season 2 2pc
-  (`set_bonus=midnight_season_2_4pc=0`, `set_bonus=midnight_season_3_2pc=1`), Season 3 4pc turns Season 2 off. Off by
-  default; in Compare each actor has its own.
+- Build cards: SimulationCraft's own Stormbringer and Totemic profiles, plus 12.2 builds (Stormbringer single target,
+  AoE and Hot Hand; Totemic single target and AoE), each with its own action list. A card's chips pick the set
+  (Season 2 4pc, Season 3 4pc, or Season 2 2pc + Season 3 2pc). The page opens on the build and set with the best
+  single-target result. An AoE build also sets 6 targets. On live data the page leaves out Season 2 / 3 `set_bonus`
+  lines (live has no Season 3).
+- For your own character, the 12.2 tier set card puts the Season 3 set in place of the Season 2 set: Season 3 2pc
+  keeps Season 2 2pc (`set_bonus=midnight_season_2_4pc=0`, `set_bonus=midnight_season_3_2pc=1`), Season 3 4pc turns
+  Season 2 off. Off by default.
 - Quick Sim runs one sim with the switches you picked and shows the normal SimulationCraft report.
-- Compare runs every variant as its own full actor in one sim (`single_actor_batch=1`). Variants can have their own
-  talent builds, picked on a talent tree that enforces the game's gates and point caps, and any variant can be renamed.
+- Compare runs every actor as its own full actor in one sim (`single_actor_batch=1`). Each build card and set chip
+  you pick is an actor. With your character pasted, each build runs on your gear (the build's talents and action list,
+  the chip's set); otherwise on the build's own gear. Actors from older links keep their talent builds, picked on a
+  talent tree that enforces the game's gates and point caps. Any actor can be renamed.
 - Copy share link stores the finished run (setup, result and the full report) and copies a short `/r/<id>` link.
   Opening it shows the same result without re-simming, and Full HTML report opens the stored report. Links last
   30 days. Where storing is not available, the link carries the setup and result in itself (`#s=`), and those links
   keep working.
+- The Timeline tab on a result shows one fight second by second (presses, Maelstrom Weapon, buffs), from one extra
+  `iterations=1 log=1` run per actor with the same setup after each result (and for an opened link).
 
 ## Build
 
@@ -41,8 +50,9 @@ them in a `_headers` file for Cloudflare Pages. The engine is about 106 MiB, so 
 - `web/index.html`, `web/dc.js`, `web/board.js`, `web/lab2.js`: the page. `board.js` holds the page markup and its
   logic; `dc.js` renders it; `lab2.js` runs the sims and reads the results.
 - `web/sim_worker.js`: runs the engine in a worker.
+- `web/timeline.js`: the fight timeline (reads simc's combat log; `web/data/tl_icons.json` maps its buffs to icons).
 - `web/data/`: the Enhancement talent tree, the spell-to-icon map and the tooltip text. `web/icons/`: the icons.
-- `web/profiles/`: the default characters.
+- `web/profiles/`: the default characters (`MID2_*`) and the 12.2 builds (`12.2_*`).
 - `functions/`, `server/share.js`: the short share links (Cloudflare Pages Functions, stored in a KV namespace bound
   as `SHARES`, see `wrangler.jsonc`). Stored reports are served with a locked-down Content-Security-Policy.
 

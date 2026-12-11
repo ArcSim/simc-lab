@@ -32,8 +32,8 @@ if (!html.includes(DEV)) throw new Error('index.html: dev data-wasm/data-raw mar
 // relative paths working on stored share links (/r/<id>), which the function in functions/r serves.
 if (!html.includes('<head>\n')) throw new Error('index.html: <head> line not found');
 writeFileSync(join(DIST, 'index.html'), html.replace(DEV, `data-wasm="wasm" data-simc="arc-dw-rise ${COMMIT.slice(0, 9)}"`).replace('<head>\n', '<head>\n<base href="/">\n'));
-for (const f of ['dc.js', 'board.js', 'lab2.js', 'sim_worker.js']) cpSync(join(WEB, f), join(DIST, f));
-for (const f of ['enh_tree.json', 'icons.json', 'tooltips.json']) cpSync(join(WEB, 'data', f), join(DIST, 'data', f));
+for (const f of ['dc.js', 'board.js', 'timeline.js', 'lab2.js', 'sim_worker.js']) cpSync(join(WEB, f), join(DIST, f));
+for (const f of ['enh_tree.json', 'icons.json', 'tooltips.json', 'tl_icons.json', 'builds.json']) cpSync(join(WEB, 'data', f), join(DIST, 'data', f));
 cpSync(join(WEB, 'icons'), join(DIST, 'icons'), { recursive: true });
 for (const f of readdirSync(join(WEB, 'profiles'))) if (f.endsWith('.simc')) cpSync(join(WEB, 'profiles', f), join(DIST, 'profiles', f));
 cpSync(join(MT, 'simc.js'), join(DIST, 'wasm', 'simc.js'));

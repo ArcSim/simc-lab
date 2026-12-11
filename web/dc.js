@@ -7,7 +7,8 @@
   const WHOLE = /^\s*\{\{\s*([\w.$]+)\s*\}\}\s*$/;
   const SKIP = new Set(['hint-placeholder-val', 'hint-placeholder-count', 'hint-size']);
   const BOOL = new Set(['disabled', 'readonly', 'checked', 'selected']);
-  const EVENTS = { onclick: 'click', oncontextmenu: 'contextmenu', oninput: 'input', onchange: 'change', onmouseenter: 'mouseenter', onmouseleave: 'mouseleave' };
+  const EVENTS = { onclick: 'click', oncontextmenu: 'contextmenu', oninput: 'input', onchange: 'change', onmouseenter: 'mouseenter', onmouseleave: 'mouseleave',
+    onpointerdown: 'pointerdown', onpointermove: 'pointermove', onpointerup: 'pointerup' };
 
   function lookup(scope, path) {
     if (path === 'true') return true;
@@ -79,7 +80,8 @@
     if (o.localName === 'button' || o.localName === 'input' || o.localName === 'select' || o.localName === 'textarea') o.disabled = n.hasAttribute('disabled');
     o.__h = n.__h;
     bind(o);
-    patchChildren(o, Array.from(n.childNodes));
+    // data-keep: another component renders inside (the fight timeline); leave its children alone.
+    if (!o.hasAttribute('data-keep')) patchChildren(o, Array.from(n.childNodes));
     if ('value' in n.__props && o.value !== n.__props.value) o.value = n.__props.value;
   }
   function patchChildren(parent, fresh) {
