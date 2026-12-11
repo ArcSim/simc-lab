@@ -1,0 +1,14 @@
+# SimC Lab changelog
+
+## Dec 11, 2026
+
+- **12.2 build cards:** Stormbringer single target, AoE and Hot Hand; Totemic single target and AoE; plus SimC's own
+  Stormbringer and Totemic. Each card's chips pick the set: S2 4pc, S3 4pc or 2+2. Picking a build sets its target
+  count and turns the 12.2 switches on.
+- The page opens on the best single-target build and set (Stormbringer ST, S2 4pc).
+- The build list folds away with a click on its header, and the page remembers.
+- **Compare with builds:** every build card and set chip you pick is an actor. Paste your character and each build
+  runs on your gear with its own talents, rotation and set.
+- **Timeline tab:** one fight second by second (presses, Maelstrom Weapon, buffs), one per actor in Compare.
+- **Engine:** the 12.2 tier's Shadowflame Attack damage now matches what the PTR shows.
+- Fixed: the Compare header could call a build "(your import)".
