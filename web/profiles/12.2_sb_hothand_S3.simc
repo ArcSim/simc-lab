@@ -1,11 +1,12 @@
 # 12.2 Enhancement Stormbringer, Hot Hand build with its own rotation (Dec 10, 2026). Not the best build: shown for comparison.
-# Engine: ArcSim/simc branch arc-dw-rise at 1f257753d (12.2.0.71371 PTR data, Shadowflame Attack x1.15).
+# Engine: ArcSim/simc branch arc-dw-rise at 5caa87b6b (= 1f257753d on ptr=1; 12.2.0.71371 PTR data, Shadowflame Attack x1.15).
 # Talents vs the default MID2 Stormbringer: hero Supercharge; Ashen Catalyst, Hot Hand 1, Lashing Flames instead of Fire Nova,
-# Converging Storms, Chaining Storms.
-# Set: S3 4pc (Hot Hand builds prefer S3: on S2 this build is 1.36% lower).
-# APL: the engine default plus, in single_sb, lava_lash,if=buff.hot_hand.up (no Arc Discharge hold) right above
-# stormstrike,if=charges_fractional>=1.8, and a plain lava_lash right above the plain stormstrike.
-# 1 target: 291,879 DPS, -1,304 (-0.44%, se 83) vs the default build on S2 and -4,583 (-1.55%, se 43) vs sb_st_S2.
+# Converging Storms, Chaining Storms (Hot Hand 2/2 instead of Lashing Flames -355, se 45; 2/2 plus LF for Flurry -2,783, se 38).
+# Set: S3 4pc (set_bonus lines below; Hot Hand builds prefer S3: S2 4pc -1.57%, S2 2pc + S3 2pc -4.11% with this APL). Apex Storm Unleashed 4/4.
+# APL: the engine default plus, in single_sb, right above stormstrike,if=charges_fractional>=1.8, one set-dependent line:
+# with the S3 4pc Lava Lash if Arc Discharge is up or 3.5 s+ since the last one (the Lava Lash gate, +626 se 79), otherwise Lava Lash in
+# Hot Hand (the gate loses -611 se 49 on S2 4pc, -309 se 64 on 2+2); and a plain lava_lash right above the plain stormstrike. No 1-stack hold.
+# 1 target: 292,505 DPS on S3 4pc, -677 (-0.23%, se 50) vs the default build on S2 and -1.33% (se 74) vs sb_st_S2.
 shaman="MID2_Shaman_Enhancement_Stormbringer"
 source=default
 spec=enhancement
@@ -80,7 +81,7 @@ actions.single_sb+=/tempest,if=buff.maelstrom_weapon.stack=10
 actions.single_sb+=/lightning_bolt,if=buff.maelstrom_weapon.stack=10
 actions.single_sb+=/tempest,if=buff.maelstrom_weapon.stack>=8&(cooldown.voltaic_blaze.remains<=gcd.max|cooldown.crash_lightning.remains<=gcd.max)
 actions.single_sb+=/lightning_bolt,if=buff.maelstrom_weapon.stack>=8&(cooldown.voltaic_blaze.remains<=gcd.max|cooldown.crash_lightning.remains<=gcd.max)
-actions.single_sb+=/lava_lash,if=buff.hot_hand.up
+actions.single_sb+=/lava_lash,if=(set_bonus.midnight_season_3_4pc&(buff.arc_discharge.up|time-action.lava_lash.last_used>=3.5))|(!set_bonus.midnight_season_3_4pc&buff.hot_hand.up)
 actions.single_sb+=/stormstrike,if=charges_fractional>=1.8
 actions.single_sb+=/lava_lash,if=(talent.lashing_flames.enabled)&!(buff.arc_discharge.stack=1&buff.arc_discharge.remains>1.5)
 actions.single_sb+=/lava_lash

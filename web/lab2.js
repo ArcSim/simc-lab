@@ -40,6 +40,19 @@ const forData = (text, ptr) => (ptr ? text : String(text).replace(SET_LINE, ''))
 const BUILD_LINE = /^[ \t]*((class_|spec_|hero_)?talents\+?=|actions(\.\w+)?\+?=)/;
 const onGear = (gear, build) => [...String(gear).trimEnd().split('\n').filter((l) => !BUILD_LINE.test(l)),
   ...String(build).split('\n').filter((l) => BUILD_LINE.test(l))].join('\n');
+// Player options act on the actor above them, so with several actors in one input (Advanced) the switch and set lines
+// close EVERY actor's block, not only the last one. One actor: the lines simply follow it, as always.
+const ACTOR_LINE = /^[ \t]*(shaman|warrior|paladin|hunter|rogue|priest|deathknight|death_knight|mage|warlock|monk|druid|demonhunter|demon_hunter|evoker|copy)[ \t]*=/;
+const withEach = (text, extra) => {
+  const lines = String(text).trimEnd().split('\n'), starts = [];
+  lines.forEach((l, i) => { if (ACTOR_LINE.test(l)) starts.push(i); });
+  if (starts.length < 2 || !extra.length) return lines.join('\n') + '\n' + extra.join('\n');
+  const out = [];
+  lines.forEach((l, i) => { if (i !== starts[0] && starts.includes(i)) out.push(...extra, ''); out.push(l); });
+  return out.join('\n') + '\n' + extra.join('\n');
+};
+// An Advanced input's actors are whatever it says: named as simc names them, with the page's switches.
+const advActors = (names, ran) => names.map((name) => ({ name, build: '', src: 'adv', dw: ran.dw, ad: ran.ad, tier: ran.tier || 0 }));
 const DW_OFF = ['shaman.asc_dw_rise=0', 'shaman.asc_dw_proc_duration=10'], AD_OFF = ['shaman.ad_122=0'];
 // 12.2 tier set: Season 3 pieces take the place of the Season 2 set (five tier slots, the two sets never stack).
 // Season 3 2pc leaves room for Season 2 2pc; Season 3 4pc leaves none.
@@ -134,6 +147,9 @@ function clean(p, kept) {
   const base = { s: num(r.s), lv: num(r.lv), rc: str(r.rc, 30) };
   if (m === 'compare') out.r = Object.assign({ a: arr(r.a).slice(0, 12).map((x) => [num(arr(x)[0]), num(arr(x)[1])]), l: arr(r.l).slice(0, 8).map((l) => str(l, 300)) }, base);
   else out.r = Object.assign({ nm: str(r.nm, 60), dps: num(r.dps), err: num(r.err), ab: arr(r.ab).slice(0, 12).map((x) => [str(arr(x)[0], 80), num(arr(x)[1]), num(arr(x)[2])]) }, base);
+  // An Advanced run of several actors also carries each one's result and name.
+  if (m === 'advanced' && arr(r.a).length > 1 && arr(r.a).length === arr(r.an).length)
+    Object.assign(out.r, { a: arr(r.a).slice(0, 12).map((x) => [num(arr(x)[0]), num(arr(x)[1])]), an: arr(r.an).slice(0, 12).map((x) => str(x, 60)), l: arr(r.l).slice(0, 8).map((l) => str(l, 300)) });
   if (m === 'compare' && (!out.a.length || out.a.length !== out.r.a.length)) return null;
   return out;
 }
@@ -319,13 +335,15 @@ function copyWhenReady(urlP) {
       await this.check(text);
       await presetsReady;
       if (!p.r) return;
-      const { ran, input } = this.buildRun();
+      const built0 = this.buildRun(), input = built0.input;
       const r = p.r, base = { logs: r.l || [], seconds: r.s, iterations: p.i, level: r.lv, race: r.rc };
-      const res = p.m === 'compare' ? { cres: Object.assign({ actors: r.a.map(([dps, err]) => ({ name: '', label: '', dps, err, sd: 0 })) }, base) }
+      const multi = p.m === 'advanced' && !!r.an;
+      const ran = multi ? Object.assign({}, built0.ran, { multi: true, actors: advActors(r.an, built0.ran) }) : built0.ran;
+      const res = p.m === 'compare' || multi ? { cres: Object.assign({ actors: r.a.map(([dps, err], i) => ({ name: multi ? r.an[i] : '', label: multi ? r.an[i] : '', dps, err, sd: 0 })) }, base) }
         : { qres: Object.assign({ name: r.nm || (p.m === 'advanced' ? nameIn(p.x) : ''), dps: r.dps, err: r.err, abilities: r.ab || [] }, base) };
       this.setState(Object.assign({ screen: 'result', ran, html: '', input, shared: true, ranAt: p.at || 0, linkEngine: p.e || '', storedId: '', storedReport: false }, stored, res));
       const built = this.buildRun();
-      this.startTimeline(ran, built.text, built.blocks, ran.actors.map((a, i) => actorName(a.name, 'Actor ' + String.fromCharCode(65 + i))), p.m === 'compare' ? r.a.map(([d]) => d) : []);
+      this.startTimeline(ran, built.text, built.blocks, ran.actors.map((a, i) => actorName(a.name, 'Actor ' + String.fromCharCode(65 + i))), p.m === 'compare' || multi ? r.a.map(([d]) => d) : []);
     }
     // Copy share link: store the run and copy /r/<id>; without the store (dev page, limit reached) copy a hash link.
     shareLink() {
@@ -373,6 +391,11 @@ function copyWhenReady(urlP) {
         p.n = s.names || {};
         p.r = { a: s.cres.actors.map((a) => [round1(a.dps), round1(a.err)]), s: round1(s.cres.seconds), lv: s.cres.level, rc: s.cres.race,
           l: (s.cres.logs || []).slice(0, 8).map((l) => String(l).slice(0, 300)) };
+      } else if (s.cres) {
+        // Advanced with several actors: every actor's result and name; the best one heads the link preview.
+        const c = s.cres, best = c.actors.reduce((x, y) => (y.dps > x.dps ? y : x));
+        p.r = { nm: String(best.name || '').slice(0, 60), dps: round1(best.dps), err: round1(best.err), ab: [], a: c.actors.map((a) => [round1(a.dps), round1(a.err)]),
+          an: c.actors.map((a) => String(a.name || '').slice(0, 60)), s: round1(c.seconds), lv: c.level, rc: c.race, l: (c.logs || []).slice(0, 8).map((l) => String(l).slice(0, 300)) };
       } else {
         const q = s.qres;
         p.r = { nm: String(q.name || '').slice(0, 60), dps: round1(q.dps), err: round1(q.err), ab: q.abilities.map(([n, d, id]) => [n, Math.round(d), id]), s: round1(q.seconds), lv: q.level, rc: q.race };
@@ -458,7 +481,7 @@ function copyWhenReady(urlP) {
         text = blocks.join('\n\n') + '\n';
         common.push('single_actor_batch=1');
       } else {
-        text = forData(mode === 'advanced' ? (s.advText ?? s.profileText) : s.profileText, ptr).trimEnd() + '\n' + off(s.dw, s.ad, s.tier).join('\n') + '\n';
+        text = withEach(forData(mode === 'advanced' ? (s.advText ?? s.profileText) : s.profileText, ptr), off(s.dw, s.ad, s.tier)) + '\n';
       }
       const args = [...(ptr ? ['ptr=1'] : []), '@profile', ...common, 'json2=/out.json', 'html=/report.html'];
       const input = (ptr ? 'ptr=1\n' : '') + text + '\n' + common.join('\n') + '\n';
@@ -468,16 +491,20 @@ function copyWhenReady(urlP) {
     // Deterministic, so a shared link rebuilds the same fight.
     async startTimeline(ran, text, blocks, names, dps) {
       const seq = (this.tlSeq = (this.tlSeq || 0) + 1);
-      const sets = blocks ? blocks.map((b, i) => ({ text: b + '\n', letter: String.fromCharCode(65 + i), name: names[i] })) : [{ text, letter: '', name: '' }];
-      this.tl = { kind: blocks ? 'compare' : 'quick', mwIcon: tlIcon(344179), runs: sets.map((x, i) => ({ letter: x.letter, name: x.name, dps10k: dps[i] || 0, run: null, status: '' })) };
+      // Advanced actors fought together, so one run of the whole input gives each its own timeline.
+      const sets = ran.multi ? names.map((n, i) => ({ text, letter: String.fromCharCode(65 + i), name: n, actor: n }))
+        : blocks ? blocks.map((b, i) => ({ text: b + '\n', letter: String.fromCharCode(65 + i), name: names[i] })) : [{ text, letter: '', name: '' }];
+      this.tl = { kind: blocks || ran.multi ? 'compare' : 'quick', mwIcon: tlIcon(344179), runs: sets.map((x, i) => ({ letter: x.letter, name: x.name, dps10k: dps[i] || 0, run: null, status: '' })) };
       this.syncTimeline();
       const args = [...(ran.data === 'ptr' ? ['ptr=1'] : []), '@profile', 'iterations=1', 'threads=1', 'deterministic=1', 'seed=41000', `desired_targets=${ran.targets}`, `fight_style=${ran.fight}`, 'log=1', 'output=/log.txt', 'json2=/tl.json'];
+      let last = null;
       for (let i = 0; i < sets.length; i++) {
-        const r = await runSim(sets[i].text, args, ['/log.txt', '/tl.json']);
+        const r = last && last.text === sets[i].text ? last.r : await runSim(sets[i].text, args, ['/log.txt', '/tl.json']);
+        last = { text: sets[i].text, r };
         if (seq !== this.tlSeq) return;
         let run = null, status = '';
         try {
-          const j = JSON.parse(r.files['/tl.json']), actor = j.sim.players[0].name, S = window.SimcTimeline;
+          const j = JSON.parse(r.files['/tl.json']), actor = sets[i].actor || j.sim.players[0].name, S = window.SimcTimeline;
           run = S.compactTimeline(S.parseTimeline(r.files['/log.txt'], j, actor), S.namesFromJson(j, actor), tlIcon);
         } catch (e) { status = 'The timeline run failed: ' + (errorsOf(r).slice(-1)[0] || r.rc); }
         this.tl = Object.assign({}, this.tl, { runs: this.tl.runs.map((x, k) => (k === i ? Object.assign({}, x, { run, status }) : x)) });
@@ -515,10 +542,13 @@ function copyWhenReady(urlP) {
       if (!j) { this.setState({ screen: 'setup', error: 'The sim did not finish: ' + (errorsOf(r).slice(-2).join(' ') || r.rc) }); return; }
       const ps = j.sim.players;
       const common2 = { logs: (j.logs || []).map((l) => l.message), seconds, iterations: s.iters, level: ps[0].level, race: ps[0].race.charAt(0).toUpperCase() + ps[0].race.slice(1) };
-      if (mode === 'compare') {
+      // Advanced with several actors shows Compare's bars, one row per actor of the input.
+      const multi = mode === 'advanced' && ps.length > 1;
+      if (mode === 'compare' || multi) {
         const cres = Object.assign({ actors: ps.map((p) => ({ name: p.name, label: p.name, dps: p.collected_data.dps.mean, err: p.collected_data.dps.mean_std_dev, sd: p.collected_data.dps.std_dev })) }, common2);
-        this.setState({ screen: 'result', cres, html: r.files['/report.html'] || '', input, ranAt: Date.now() });
-        this.startTimeline(ran, text, blocks, ps.map((p) => p.name), cres.actors.map((a) => a.dps));
+        const shown = multi ? Object.assign({}, ran, { multi: true, actors: advActors(ps.map((p) => p.name), ran) }) : ran;
+        this.setState({ screen: 'result', ran: shown, cres, html: r.files['/report.html'] || '', input, ranAt: Date.now() });
+        this.startTimeline(shown, text, blocks, ps.map((p) => p.name), cres.actors.map((a) => a.dps));
       } else {
         const d = ps[0].collected_data.dps;
         this.setState({ screen: 'result', qres: Object.assign({ name: ps[0].name, dps: d.mean, err: d.mean_std_dev, abilities: abilities(ps[0]) }, common2), html: r.files['/report.html'] || '', input, ranAt: Date.now() });

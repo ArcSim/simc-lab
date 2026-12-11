@@ -1,5 +1,12 @@
 # SimC Lab changelog
 
+## Dec 11, 2026 (third update)
+
+- Advanced: an input with several actors now shows a DPS bar for each actor, like Compare, and the Timeline tab has
+  each actor's fight. Share links keep every actor.
+- Fixed: with several actors in an Advanced input, the page's 12.2 switches and tier set reached only the last actor.
+- Stormbringer Hot Hand build: a new Lava Lash rule in its rotation, a little higher with the S3 4pc on one target.
+
 ## Dec 11, 2026 (second update)
 
 - The page now tells you when a new version of SimC Lab is out. Click Reload: your setup and your last result stay.
