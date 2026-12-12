@@ -1,5 +1,19 @@
 # SimC Lab changelog
 
+## Dec 12, 2026
+
+- **Deeply Rooted Elements what-if, corrected:** the switch now changes DRE's own proc on a build that talents Deeply
+  Rooted Elements. It no longer swaps Ascendance out. Off is DRE's proc as SimC has it today. On, each spender raises
+  the chance until it procs, and a proc's Ascendance and Doom Winds last 6, 7 or 8 s.
+- Two new builds for it, under What-if: Stormbringer DRE ST and Stormbringer DRE AoE (the Stormbringer ST and AoE
+  builds with DRE in place of Ascendance). Picking one turns the rising chance on.
+- The switch also works on your own pasted character, an Advanced input or a Compare talent build that takes DRE.
+- Compare: the Quick pairs row is now "Add a build": one button per build, and each click adds that build as one more
+  actor. Your actors stay.
+- Share links from before this update open on the DRE builds with the same sims.
+- Engine: brought up to date with SimulationCraft (live game data build 71423, 12.2 PTR data build 71371). The builds'
+  numbers do not change.
+
 ## Dec 11, 2026 (fourth update)
 
 - **Deeply Rooted Elements what-if** (new switch, 12.2 data, Stormbringer ST and AoE builds): Deeply Rooted Elements

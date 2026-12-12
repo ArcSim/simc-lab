@@ -15,7 +15,8 @@ const WV = document.documentElement.dataset.wv ? '&v=' + encodeURIComponent(docu
 const THREADS = Math.max(1, Math.min(navigator.hardwareConcurrency || 4, 36));
 const DEFAULTS = { sb: 'profiles/MID2_Shaman_Enhancement.simc', totemic: 'profiles/MID2_Shaman_Enhancement_Totemic.simc',
   sb_st: 'profiles/12.2_sb_st_S2.simc', sb_aoe: 'profiles/12.2_sb_aoe_S2.simc', sb_hh: 'profiles/12.2_sb_hothand_S3.simc',
-  tt_st: 'profiles/12.2_tt_st_S3.simc', tt_aoe: 'profiles/12.2_tt_aoe_S3.simc' };
+  tt_st: 'profiles/12.2_tt_st_S3.simc', tt_aoe: 'profiles/12.2_tt_aoe_S3.simc',
+  sb_dre: 'profiles/12.2_sb_dre_st_S2.simc', sb_dre_aoe: 'profiles/12.2_sb_dre_aoe_S2.simc' };
 // The defaults row: simc's own two profiles, then the SimC lead's 12.2 builds (each keeps its own inline APL). A
 // build sets the page around it: its target count, both 12.2 switches on, and its set on the tier card (0 = the
 // gear's Season 2 4pc, 4 = Season 3 4pc), so the card shows what is simmed; its file's own set lines are left out.
@@ -27,6 +28,8 @@ const PRESETS = [
   ['sb_hh', 'Stormbringer Hot Hand', '12.2 Hot Hand build, Season 3 4pc, its own rotation. For comparison with Stormbringer ST.', 1, 4],
   ['tt_st', 'Totemic ST', '12.2 single-target build: Ascendance, Season 3 4pc, its own rotation.', 1, 4],
   ['tt_aoe', 'Totemic AoE', '12.2 AoE build: Ascendance, Fire Nova, Chaining Storms, Season 3 4pc, its own rotation.', 6, 4],
+  ['sb_dre', 'Stormbringer DRE ST', 'Stormbringer ST with Deeply Rooted Elements in place of Ascendance, Season 2 4pc, its rotation.', 1, 0],
+  ['sb_dre_aoe', 'Stormbringer DRE AoE', 'Stormbringer AoE with Deeply Rooted Elements in place of Ascendance, Season 2 4pc, its rotation.', 6, 0],
 ];
 const SET_LINE = /^[ \t]*set_bonus=midnight_season_[23]_[24]pc=\d+[ \t]*\r?(\n|$)/gm;
 const presetOf = (id) => PRESETS.find((x) => x[0] === id) || null;
@@ -52,7 +55,8 @@ const withEach = (text, extra) => {
   return out.join('\n') + '\n' + extra.join('\n');
 };
 // An Advanced input's actors are whatever it says: named as simc names them, with the page's switches.
-const advActors = (names, ran) => names.map((name) => ({ name, build: '', src: 'adv', dw: ran.dw, ad: ran.ad, tier: ran.tier || 0, dre: ran.dre || 0 }));
+// The DRE switch reaches only the actors that talent DRE (dre: the set of their names).
+const advActors = (names, ran, dre) => names.map((name) => ({ name, build: '', src: 'adv', dw: ran.dw, ad: ran.ad, tier: ran.tier || 0, dre: dre && dre.has(name) ? ran.dre || 0 : 0 }));
 const DW_OFF = ['shaman.asc_dw_rise=0', 'shaman.asc_dw_proc_duration=10'], AD_OFF = ['shaman.ad_122=0'];
 // 12.2 tier set: Season 3 pieces take the place of the Season 2 set (five tier slots, the two sets never stack).
 // Season 3 2pc leaves room for Season 2 2pc; Season 3 4pc leaves none.
@@ -61,14 +65,19 @@ const TIER_LINES = { 2: ['set_bonus=midnight_season_2_4pc=0', 'set_bonus=midnigh
 const tierOf = (x) => (Number(x) === 2 || Number(x) === 4 ? Number(x) : 0);
 // The Season 2 pieces a build card's chip assumes, for a card actor on someone's own gear.
 const CHIP_SET = { 0: ['set_bonus=midnight_season_2_2pc=1', 'set_bonus=midnight_season_2_4pc=1'], 2: ['set_bonus=midnight_season_2_2pc=1'] };
-// Deeply Rooted Elements what-if on the Stormbringer ST and AoE builds: DRE takes Ascendance's talent, each spender
-// raises the proc chance until it procs, and a proc's Ascendance and Doom Winds both last the picked length. One step
-// per length on every set: the tuning where DRE ties the Ascendance build on Season 2 4pc. Neither build has its own
-// spec_talents line, which this one would replace (the last one wins).
+// Deeply Rooted Elements what-if: on a build that talents DRE, the switch replaces DRE's proc roll (each spender raises
+// the chance until it procs) and a proc's Ascendance and Doom Winds both last the picked length. It never changes
+// talents: without DRE the engine ignores these lines. One step per length on every set: the tuning where the DRE
+// build ties the Ascendance build on Season 2 4pc.
 const DRE_STEP = { 6: 0.00958, 7: 0.00811, 8: 0.007 };
 const dreOf = (x) => (DRE_STEP[Number(x)] ? Number(x) : 0);
-const dreLines = (d) => (DRE_STEP[d] ? ['spec_talents=ascendance:0/deeply_rooted_elements:1', 'shaman.dre_rise=1', 'shaman.dre_rise_base=0',
+const dreLines = (d) => (DRE_STEP[d] ? ['shaman.dre_rise=1', 'shaman.dre_rise_base=0',
   `shaman.dre_rise_step=${DRE_STEP[d]}`, `shaman.dre_duration=${d}`, 'shaman.dre_dw_match=1'] : []);
+const DRE_BUILDS = { sb_dre: 1, sb_dre_aoe: 1 };
+// Links from before Dec 12 put the switch on these Ascendance builds and swapped DRE in: they open on the DRE builds,
+// the same sim (the DRE builds' talent strings are simc's own export of that swap).
+const DRE_SWAP = 'spec_talents=ascendance:0/deeply_rooted_elements:1';
+const DRE_OLD = { sb_st: 'sb_dre', sb_aoe: 'sb_dre_aoe' };
 // A link's actor: name, build, Doom Winds, Arc Discharge, set, build card, and the DRE length only when one is on.
 const linkActor = (a, dre) => [a.name || '', a.build, a.dw ? 1 : 0, a.ad ? 1 : 0, a.tier || 0, a.src === 'build' ? 1 : 0].concat(dre ? [dre] : []);
 const FIGHTS = { Patchwerk: 'Patchwerk', DungeonSlice: 'Dungeon slice', HecticAddCleanup: 'Hectic add cleanup' };
@@ -154,6 +163,11 @@ function clean(p, kept) {
     c: arr(p.c).slice(0, 12).map((c) => [str(arr(c)[0], 40), str(arr(c)[1], 80), str(arr(c)[2], 400)]),
     n: Object.fromEntries(Object.entries(p.n && typeof p.n === 'object' ? p.n : {}).slice(0, 24).map(([k, v]) => [str(k, 40), str(v, 80)])) };
   if (dreOf(p.dre)) out.dre = dreOf(p.dre);
+  out.a = out.a.map((a) => (a[6] && a[5] && DRE_OLD[a[1]] ? [a[0], DRE_OLD[a[1]], ...a.slice(2)] : a));
+  if (out.dre && m !== 'compare' && DRE_OLD[out.p]) {
+    if (m === 'advanced' && out.x != null) out.x = withEach(out.x, [DRE_SWAP]);
+    out.p = DRE_OLD[out.p];
+  }
   if (!r || typeof r !== 'object') return out;
   const base = { s: num(r.s), lv: num(r.lv), rc: str(r.rc, 30) };
   if (m === 'compare') out.r = Object.assign({ a: arr(r.a).slice(0, 12).map((x) => [num(arr(x)[0]), num(arr(x)[1])]), l: arr(r.l).slice(0, 8).map((l) => str(l, 300)) }, base);
@@ -217,6 +231,27 @@ function copyWhenReady(urlP) {
     }
     return out;
   }
+  // Node 92219 is the Ascendance / Deeply Rooted Elements choice: choice 0 is DRE.
+  const takesDre = (taken) => !!(taken && taken[92219] && taken[92219].choice === 0);
+  const hasDre = (text) => String(text || '').split('\n').some((l) => {
+    const m = l.match(/^\s*talents=([A-Za-z0-9+/]+)\s*$/);
+    return m ? takesDre(decode(m[1])) : /^\s*spec_talents=.*deeply_rooted_elements:1/.test(l);
+  });
+  // The names of an input's actors that talent DRE; a copy= actor without its own talents keeps its source's.
+  const dreNames = (text) => {
+    const out = new Set(), blocks = [];
+    for (const l of String(text || '').split('\n')) {
+      if (ACTOR_LINE.test(l)) {
+        const [name, src] = l.slice(l.indexOf('=') + 1).split(',').map((x) => x.trim().replace(/^"|"$/g, ''));
+        blocks.push({ name, src: /^\s*copy\s*=/.test(l) ? src : '', lines: [] });
+      } else if (blocks.length) blocks[blocks.length - 1].lines.push(l);
+    }
+    for (const b of blocks) {
+      const own = b.lines.some((l) => /^\s*(spec_)?talents=/.test(l));
+      if (own ? hasDre(b.lines.join('\n')) : out.has(b.src)) out.add(b.name);
+    }
+    return out;
+  };
 
   class Page extends lib.Component {
     state = Object.assign({}, this.state, { profile: 'sb', profileText: '', advText: null, checking: false, charErr: '', iters: 10000, fight: 'Patchwerk',
@@ -232,6 +267,21 @@ function copyWhenReady(urlP) {
     buildStyle() { return 'cards'; }
     // The DRE what-if (board V, Dec 11): a third switch card next to the 12.2 switches, and a per-actor switch in Compare.
     dreStyle() { return 'switch'; }
+    // Compare's chip row adds one build as one more actor; it never replaces the actors (Arc, Dec 12).
+    addChips() { return true; }
+    // It acts on whatever talents DRE (Arc, Dec 12: it replaces DRE's proc, never Ascendance): the DRE build cards, a
+    // pasted profile or Advanced input that takes it, a Compare talent actor that takes it.
+    dreOk(id) {
+      const s = this.state;
+      if (this.mode() === 'advanced') return hasDre(s.advText ?? s.profileText);
+      return !!DRE_BUILDS[id] || (id === 'paste' && hasDre(s.profileText));
+    }
+    dreActor(a) {
+      if (a.src === 'build') return !!DRE_BUILDS[a.build];
+      if (a.src === 'adv') return !!a.dre;
+      const b = this.builds().find((x) => x.id === a.build);
+      return takesDre(b && b.taken);
+    }
     profile() { return this.state.profile; }
     buildVer() { return this.state.tier || 0; }
     set(p) {
@@ -353,7 +403,7 @@ function copyWhenReady(urlP) {
       const built0 = this.buildRun(), input = built0.input;
       const r = p.r, base = { logs: r.l || [], seconds: r.s, iterations: p.i, level: r.lv, race: r.rc };
       const multi = p.m === 'advanced' && !!r.an;
-      const ran = multi ? Object.assign({}, built0.ran, { multi: true, actors: advActors(r.an, built0.ran) }) : built0.ran;
+      const ran = multi ? Object.assign({}, built0.ran, { multi: true, actors: advActors(r.an, built0.ran, dreNames(built0.text)) }) : built0.ran;
       const res = p.m === 'compare' || multi ? { cres: Object.assign({ actors: r.a.map(([dps, err], i) => ({ name: multi ? r.an[i] : '', label: multi ? r.an[i] : '', dps, err, sd: 0 })) }, base) }
         : { qres: Object.assign({ name: r.nm || (p.m === 'advanced' ? nameIn(p.x) : ''), dps: r.dps, err: r.err, abilities: r.ab || [] }, base) };
       this.setState(Object.assign({ screen: 'result', ran, html: '', input, shared: true, ranAt: p.at || 0, linkEngine: p.e || '', storedId: '', storedReport: false }, stored, res));
@@ -402,7 +452,7 @@ function copyWhenReady(urlP) {
       if (ran.mode !== 'compare' && ran.tier) p.tr = ran.tier;
       if (ran.mode !== 'compare' && ran.dre) p.dre = ran.dre;
       if (ran.mode === 'compare') {
-        p.a = ran.actors.map((a) => linkActor(a, this.dreOk(a.build) ? dreOf(a.dre) : 0));
+        p.a = ran.actors.map((a) => linkActor(a, this.dreActor(a) ? dreOf(a.dre) : 0));
         p.c = this.state.custom.filter((b) => ids.has(b.id)).map((b) => [b.id, b.label, lib.encode(b.taken)]);
         p.n = s.names || {};
         p.r = { a: s.cres.actors.map((a) => [round1(a.dps), round1(a.err)]), s: round1(s.cres.seconds), lv: s.cres.level, rc: s.cres.race,
@@ -470,7 +520,7 @@ function copyWhenReady(urlP) {
     buildRun() {
       const s = this.state, mode = this.mode(), ptr = s.data === 'ptr';
       const actors = this.actors();
-      // The DRE what-if acts only on the Stormbringer ST and AoE builds (in Compare: each such card actor's own switch).
+      // The DRE what-if acts only on what talents DRE (in Compare: each such actor's own switch).
       const dre = ptr && mode !== 'compare' && this.dreOk(s.profile) ? dreOf(s.dre) : 0;
       const ran = { mode, profile: s.profile, data: s.data, targets: s.targets, dw: s.dw, ad: s.ad, tier: ptr ? tierOf(s.tier) : 0, dre, actors, iters: s.iters, fight: s.fight };
       // The switches and the tier set exist on 12.2 data only (live simc rejects the Season 3 set_bonus lines).
@@ -490,10 +540,10 @@ function copyWhenReady(urlP) {
             const t = mine ? onGear(s.profileText.replace(SET_LINE, ''), PRESET_TEXT[a.build]) : PRESET_TEXT[a.build];
             // On a character's own gear the chip's whole set is stated (a build's own gear already wears its Season 2 pieces).
             const set = mine && ptr ? CHIP_SET[tierOf(a.tier)] || [] : [];
-            return forData(t, ptr).replace(/^(\w+)="[^"]*"/m, `$1="${n}"`).trimEnd() + '\n' + [...set, ...off(a.dw, a.ad, a.tier, this.dreOk(a.build) ? a.dre : 0)].join('\n');
+            return forData(t, ptr).replace(/^(\w+)="[^"]*"/m, `$1="${n}"`).trimEnd() + '\n' + [...set, ...off(a.dw, a.ad, a.tier, this.dreActor(a) ? a.dre : 0)].join('\n');
           }
           const b = builds.find((x) => x.id === a.build) || builds[0];
-          return forData(s.profileText, ptr).replace(/^(\w+)="[^"]*"/m, `$1="${n}"`) + '\n' + [`talents=${lib.encode(b.taken)}`, ...off(a.dw, a.ad, a.tier)].join('\n');
+          return forData(s.profileText, ptr).replace(/^(\w+)="[^"]*"/m, `$1="${n}"`) + '\n' + [`talents=${lib.encode(b.taken)}`, ...off(a.dw, a.ad, a.tier, this.dreActor(a) ? a.dre : 0)].join('\n');
         };
         blocks = actors.map((a, i) => block(a, i, a.name));
         text = blocks.join('\n\n') + '\n';
@@ -564,7 +614,7 @@ function copyWhenReady(urlP) {
       const multi = mode === 'advanced' && ps.length > 1;
       if (mode === 'compare' || multi) {
         const cres = Object.assign({ actors: ps.map((p) => ({ name: p.name, label: p.name, dps: p.collected_data.dps.mean, err: p.collected_data.dps.mean_std_dev, sd: p.collected_data.dps.std_dev })) }, common2);
-        const shown = multi ? Object.assign({}, ran, { multi: true, actors: advActors(ps.map((p) => p.name), ran) }) : ran;
+        const shown = multi ? Object.assign({}, ran, { multi: true, actors: advActors(ps.map((p) => p.name), ran, dreNames(text)) }) : ran;
         this.setState({ screen: 'result', ran: shown, cres, html: r.files['/report.html'] || '', input, ranAt: Date.now() });
         this.startTimeline(shown, text, blocks, ps.map((p) => p.name), cres.actors.map((a) => a.dps));
       } else {
