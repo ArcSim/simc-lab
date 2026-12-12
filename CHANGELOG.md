@@ -1,5 +1,14 @@
 # SimC Lab changelog
 
+## Dec 11, 2026 (fourth update)
+
+- **Deeply Rooted Elements what-if** (new switch, 12.2 data, Stormbringer ST and AoE builds): Deeply Rooted Elements
+  in place of Ascendance, with a proc chance that rises on every spender until it procs. Pick how long a proc's
+  Ascendance and Doom Winds last: 6, 7 or 8 s. Set to land close to the Ascendance build. Not a Blizzard change.
+- Compare: each Stormbringer ST and AoE actor has its own DRE switch, and "Ascendance vs DRE" lines up today's build
+  against all three lengths. Share links keep the switch.
+- Engine: updated for the switch. With it off, every build's numbers stay the same.
+
 ## Dec 11, 2026 (third update)
 
 - Advanced: an input with several actors now shows a DPS bar for each actor, like Compare, and the Timeline tab has
