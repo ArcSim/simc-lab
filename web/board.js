@@ -128,7 +128,7 @@ class Component extends DCLogic {
   }
   componentWillUnmount() { clearInterval(this.timer); }
   set(p) { this.setState(p); }
-  // "What we fixed" (board Y1, Arc Dec 17): data X from gen_fixes.py (canvas) or data/fixes.json (page).
+  // "What's Fixed" (board Y1, Arc Dec 17): data X from gen_fixes.py (canvas) or data/fixes.json (page).
   fixesVals() {
     const s = this.state, fixes0 = X.fixes || [];
     const TAG = { live: 'font-size: 12px; padding: 1px 8px; border: 1px solid #6B5A2A; color: #F2C14E', upstream: 'font-size: 12px; padding: 1px 8px; border: 1px solid #2C5F7A; color: #7FC4F5',
@@ -287,7 +287,7 @@ class Component extends DCLogic {
       card: 'grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; padding: 14px; text-align: left; color: inherit; background: ' + (dreOn ? '#211E17' : '#172133') + '; border: 1px solid ' + (dreOn ? '#B08A3E' : '#2D3D5C'),
       durs: dreDurList(dreOn, ptr && dreHere, (d) => this.set({ dre: d, dreDur: d }), (on, off) => (on ? SEG_ON : SEG_OFF) + '; white-space: nowrap' + (off ? '; color: #56657F' : '')) });
     const tierSeg = TIER_PICKS.map(([n, label]) => ({ label, on: s.tier === n && ptr, disabled: !ptr, style: s.tier === n && ptr ? SEG_ON : SEG_OFF, pick: () => this.set({ tier: n }) }));
-    const tabs = [['quick', 'Quick Sim'], ['compare', 'Compare'], ['advanced', 'Advanced'], ['fixes', 'What we fixed']].map(([id, label]) => {
+    const tabs = [['quick', 'Quick Sim'], ['compare', 'Compare'], ['advanced', 'Advanced'], ['fixes', "What's Fixed"]].map(([id, label]) => {
       const on = mode === id;
       return { label, on, style: 'padding: 8px 18px; font-weight: 600; ' + (on ? 'background: #1A3253; border: 1px solid #3FC9F2; border-bottom: none; color: #E6EDF8' : 'background: #172133; border: 1px solid #2D3D5C; border-bottom: none; color: #A9B8CD'),
         pick: () => { clearInterval(this.timer); this.set({ mode: id, screen: 'setup' }); } };

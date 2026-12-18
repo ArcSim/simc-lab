@@ -202,7 +202,7 @@ function copyWhenReady(urlP) {
   // Real icons (extracted from the game install) and tooltips (resolved from simc's 12.2 data).
   const [icons, tips, tlIcons, builds122] = await Promise.all([fetch('data/icons.json').then((r) => r.json()), fetch('data/tooltips.json').then((r) => r.json()), fetch('data/tl_icons.json').then((r) => r.json()),
     fetch('data/builds.json').then((r) => r.json()).catch(() => ({ builds: [] }))]);
-  // The "What we fixed" tab (data from design/simc-lab-canvas/gen_fixes.py).
+  // The "What's Fixed" tab (data from design/simc-lab-canvas/gen_fixes.py).
   const fixes = await fetch('data/fixes.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
   const tlMap = Object.assign({}, icons.spell, tlIcons);
   const tlIcon = (id) => (tlMap[id] ? 'icons/' + tlMap[id] + '.jpg' : '');
@@ -315,7 +315,7 @@ function copyWhenReady(urlP) {
       else if (STORED) this.loadStored(STORED[2]);
       else if (m) this.loadShared(m[1]);
       else this.loadTop();
-      // #fixes opens the "What we fixed" tab, so its evidence can be linked.
+      // #fixes opens the "What's Fixed" tab, so its evidence can be linked.
       if (location.hash === '#fixes') this.setState({ mode: 'fixes' });
       this.watchBuild();
     }
