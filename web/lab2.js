@@ -69,7 +69,7 @@ const CHIP_SET = { 0: ['set_bonus=midnight_season_2_2pc=1', 'set_bonus=midnight_
 // the chance until it procs) and a proc's Ascendance and Doom Winds both last the picked length. It never changes
 // talents: without DRE the engine ignores these lines. One step per length on every set: the tuning where the DRE
 // build ties the Ascendance build on Season 2 4pc.
-const DRE_STEP = { 6: 0.00958, 7: 0.00811, 8: 0.007 };
+const DRE_STEP = { 6: 0.00856, 7: 0.00733, 8: 0.00635 };
 const dreOf = (x) => (DRE_STEP[Number(x)] ? Number(x) : 0);
 const dreLines = (d) => (DRE_STEP[d] ? ['shaman.dre_rise=1', 'shaman.dre_rise_base=0',
   `shaman.dre_rise_step=${DRE_STEP[d]}`, `shaman.dre_duration=${d}`, 'shaman.dre_dw_match=1'] : []);
@@ -202,11 +202,14 @@ function copyWhenReady(urlP) {
   // Real icons (extracted from the game install) and tooltips (resolved from simc's 12.2 data).
   const [icons, tips, tlIcons, builds122] = await Promise.all([fetch('data/icons.json').then((r) => r.json()), fetch('data/tooltips.json').then((r) => r.json()), fetch('data/tl_icons.json').then((r) => r.json()),
     fetch('data/builds.json').then((r) => r.json()).catch(() => ({ builds: [] }))]);
+  // The "What we fixed" tab (data from design/simc-lab-canvas/gen_fixes.py).
+  const fixes = await fetch('data/fixes.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
   const tlMap = Object.assign({}, icons.spell, tlIcons);
   const tlIcon = (id) => (tlMap[id] ? 'icons/' + tlMap[id] + '.jpg' : '');
   const files = {};
   for (const fd of new Set([...Object.values(icons.spell), ...Object.values(icons.entry)])) files[fd] = 'icons/' + fd + '.jpg';
-  const lib = window.makeBoard(T, P, { files, spell: icons.spell, entry: icons.entry, tips }, builds122.builds || []);
+  for (const f of fixes.fixes || []) files[f.fd] = 'icons/' + f.fd + '.jpg';
+  const lib = window.makeBoard(T, P, { files, spell: icons.spell, entry: icons.entry, tips }, builds122.builds || [], fixes);
   const { BY_ID, maxRank } = lib;
   // Every build card's profile (its own talents and APL, set lines out), so a Compare actor sims its own build.
   const PRESET_TEXT = {};
@@ -312,6 +315,8 @@ function copyWhenReady(urlP) {
       else if (STORED) this.loadStored(STORED[2]);
       else if (m) this.loadShared(m[1]);
       else this.loadTop();
+      // #fixes opens the "What we fixed" tab, so its evidence can be linked.
+      if (location.hash === '#fixes') this.setState({ mode: 'fixes' });
       this.watchBuild();
     }
     // A newer deploy (version.json names another build) offers a reload: looked up every 5 minutes and when the tab is back.

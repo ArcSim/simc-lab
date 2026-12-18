@@ -1,5 +1,26 @@
 # SimC Lab changelog
 
+## Dec 17, 2026
+
+- **New tab, What we fixed:** everything SimC gets wrong on 12.2, each next to what the PTR logs show and what
+  fixing it is worth. Every fix has an Evidence button: filtered Warcraft Logs links, spell ids and the engine change,
+  so anyone can check it.
+- **12.2 sims checked hit by hit against the PTR logs, and five spells fixed:**
+  - Arc Discharge: a Lava Lash with 2 stacks fires one free Stormstrike at double damage. Its Stormblast, Ride the
+    Lightning and Crash Lightning proc double with it.
+  - Stormflurry: each repeat in a chain hits for less: 40%, then 20%, 13%, 10%.
+  - Windlash hits for 83% of an auto attack on 12.2, as in the PTR logs. Live is unchanged: live logs show no such drop.
+  - Lightning Rod and Stormblast count the target's damage taken debuffs once, not twice.
+  - Shadowflame Attack follows the game data again. The +15% from Dec 10 matched no player's logs.
+- Engine: up to date with SimulationCraft, with 12.2 PTR build 71509. Blizzard tripled Rune of Unleashed Fire's
+  damage, live and 12.2, which is worth about +1% on live.
+- What it all does to the 12.2 builds: Stormbringer ST +3.7%, Stormbringer Hot Hand +3.1%, Stormbringer AoE +1.4%;
+  Totemic ST and AoE stay about the same.
+- Deeply Rooted Elements what-if: retuned for the fixes, so it still lands with the Ascendance build. Share links
+  from before open with the new tuning.
+- Fixed: in Compare the progress bar filled up after the first actor, then looked stuck while the others were still
+  simming. It now covers every actor.
+
 ## Dec 12, 2026
 
 - **Deeply Rooted Elements what-if, corrected:** the switch now changes DRE's own proc on a build that talents Deeply

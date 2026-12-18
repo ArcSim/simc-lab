@@ -51,7 +51,8 @@ them in a `_headers` file for Cloudflare Pages. The engine is about 106 MiB, so 
   logic; `dc.js` renders it; `lab2.js` runs the sims and reads the results.
 - `web/sim_worker.js`: runs the engine in a worker.
 - `web/timeline.js`: the fight timeline (reads simc's combat log; `web/data/tl_icons.json` maps its buffs to icons).
-- `web/data/`: the Enhancement talent tree, the spell-to-icon map and the tooltip text. `web/icons/`: the icons.
+- `web/data/`: the Enhancement talent tree, the spell-to-icon map and the tooltip text, and `fixes.json` for the What we
+  fixed tab (each fix, what it is worth and its log evidence). `web/icons/`: the icons.
 - `web/profiles/`: the default characters (`MID2_*`) and the 12.2 builds (`12.2_*`).
 - `functions/`, `server/share.js`: the short share links (Cloudflare Pages Functions, stored in a KV namespace bound
   as `SHARES`, see `wrangler.jsonc`). Stored reports are served with a locked-down Content-Security-Policy.

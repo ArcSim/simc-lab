@@ -34,8 +34,9 @@ else {
     const flushOut = (line) => {
       const p = line.match(/Generating Profileset: (\S+) (\d+)\/(\d+) .*?\]\s*(\d+)\/(\d+)/);
       if (p) { post({ id, type: 'progress', kind: 'profileset', name: p[1], set: +p[2], sets: +p[3], it: +p[4], its: +p[5] }); return; }
-      // With single_actor_batch=1 the "1/6" is the actor being simmed.
-      const b = line.match(/Generating Baseline: (?:(\d+)\/(\d+) )?.*?\]\s*(\d+)\/(\d+)/);
+      // With single_actor_batch=1 simc names the actor first: "Generating Baseline: My Name 2/6 [==>...] 224/1000 ...".
+      // The actor count is the last "2/6" before the bar, as a name can hold digits, slashes and brackets of its own.
+      const b = line.match(/Generating Baseline:\s*(?:(?:.*\s)?(\d+)\/(\d+)\s+)?\[[^\]]*\]\s*(\d+)\/(\d+)/);
       if (b) post({ id, type: 'progress', kind: 'baseline', name: b[1] || '', set: +(b[1] || 1), sets: +(b[2] || 1), it: +b[3], its: +b[4] });
     };
     const out = (c) => {
