@@ -1,5 +1,11 @@
 # SimC Lab changelog
 
+## Dec 24, 2026
+
+- **Timeline on a phone:** the ability column is now just the icon and the count, so the fight gets most of the screen. Tap an
+  icon for its name. It opens on 15 seconds, and the numbers no longer sit on top of each other.
+- **Drag the timeline** left and right with a finger or the mouse. A flick glides on.
+
 ## Dec 23, 2026, evening
 
 - **New tab, Rotation:** what to press, in order, with the reason and how often in a 5 minute fight. Four builds are one click

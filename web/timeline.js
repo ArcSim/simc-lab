@@ -157,7 +157,10 @@
   const SEG_OFF = 'background: #1A2539; border: 1px solid #2D3D5C; color: #A9B8CD; padding: 6px 12px; min-height: 36px';
   const COL = { cd: '#E8C46A', proc: '#3FC9F2', pet: '#6FCB7F', other: '#7B95BD', mw: '#5B9DF0' };
   const VAL_DIM = 'font-size: 12px; color: #7B8CA5; font-variant-numeric: tabular-nums';
-  const LABEL_W = 260;
+  // A narrow host (a phone) keeps the icon and the number of each row and gives the rest of the width to the chart.
+  const NARROW = 640;
+  const LAY = { wide: { label: 260, side: 16 }, small: { label: 54, side: 10 } };
+  const SMALL_VARS = '--tl-label: ' + LAY.small.label + 'px; --tl-side: ' + LAY.small.side + 'px; --tl-gap: 5px; --tl-pad: 6px; --tl-caps: 0.03em; --tl-head: ' + LAY.small.side + 'px; ';
   const mmss = (t, dec) => { const m = Math.floor(t / 60), x = t - 60 * m; return m + ':' + (dec ? x.toFixed(1).padStart(4, '0') : String(Math.floor(x)).padStart(2, '0')); };
   const mix = (hex, k) => { const a = [0x1A, 0x25, 0x39], h = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)); return 'rgb(' + h.map((v, i) => Math.round(a[i] + (v - a[i]) * k)).join(', ') + ')'; };
   // Height of a Maelstrom Weapon piece: 1 stack 11 px up to 10 stacks 36 px, on a 2 px floor of the 40 px row.
@@ -178,7 +181,9 @@
     return pts.join(' ');
   }
   const ARROW = 'width: 32px; height: 32px; background: #1A2539; border: 1px solid #2D3D5C; color: #C9D4E5; padding: 0; font-size: 18px; line-height: 1';
-  const ROW = 'display: grid; grid-template-columns: 260px minmax(0, 1fr)';
+  const ROW = 'display: grid; grid-template-columns: var(--tl-label, 260px) minmax(0, 1fr)';
+  const LABEL = 'display: flex; align-items: center; justify-content: space-between; gap: var(--tl-gap, 8px); min-width: 0; padding-right: var(--tl-pad, 10px)';
+  const PULL = 'touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: {{t.hand}}" onPointerDown="{{t.swDown}}" onPointerMove="{{t.swMove}}" onPointerUp="{{t.swUp}}" onPointerCancel="{{t.swStop}}"';
   const BLOCK = `<sc-if value="{{busy}}" hint-placeholder-val="{{ false }}"><div style="min-height: 160px; display: flex; align-items: center; justify-content: center; color: #A9B8CD; font-size: 14px">{{status}}</div></sc-if>
 <sc-if value="{{ready}}" hint-placeholder-val="{{ true }}">
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px">
@@ -187,7 +192,7 @@
 <div style="display: flex; gap: 4px; align-items: center"><span style="color: #7B8CA5; font-size: 13px; margin-right: 4px">View</span><sc-for list="{{t.viewSeg}}" as="s"><button style="{{s.style}}" onClick="{{s.pick}}" aria-pressed="{{s.on}}">{{s.label}}</button></sc-for></div>
 <div style="display: flex; gap: 4px; align-items: center"><sc-for list="{{t.buffSeg}}" as="s"><button style="{{s.style}}" onClick="{{s.pick}}" aria-pressed="{{s.on}}">{{s.label}}</button></sc-for></div>
 </div>
-<div style="${ROW}; align-items: center">
+<div style="{{navRow}}">
 <div style="display: flex; align-items: center; gap: 6px">
 <button aria-label="Earlier" style="${ARROW}" onClick="{{t.panPrev}}">‹</button>
 <button aria-label="Later" style="${ARROW}" onClick="{{t.panNext}}">›</button>
@@ -199,72 +204,99 @@
 <div style="{{t.ovWin}}"></div>
 </div>
 </div>
-<div style="${ROW}; align-items: end"><div style="min-height: 18px"></div><div style="position: relative; height: 18px"><sc-for list="{{t.ticks}}" as="k"><span style="{{k.style}}">{{k.label}}</span></sc-for></div></div>
-<div style="position: relative">
-<div style="position: absolute; top: 0; bottom: 0; left: 260px; right: 0; pointer-events: none"><sc-for list="{{t.ticks}}" as="k"><div style="{{k.line}}"></div></sc-for></div>
+<div style="${ROW}; align-items: end; ${PULL}><div style="min-height: 18px"></div><div style="position: relative; height: 18px"><sc-for list="{{t.ticks}}" as="k"><span style="{{k.style}}">{{k.label}}</span></sc-for></div></div>
+<div style="position: relative; ${PULL}>
+<div style="position: absolute; top: 0; bottom: 0; left: var(--tl-label, 260px); right: 0; pointer-events: none"><sc-for list="{{t.ticks}}" as="k"><div style="{{k.line}}"></div></sc-for></div>
 <div style="${ROW}; align-items: center">
-<div style="display: flex; align-items: center; gap: 8px; min-width: 0; padding-right: 10px"><img src="{{t.mwIcon}}" alt="" style="width: 20px; height: 20px; border: 1px solid #2D3D5C; flex: none"><span style="flex: 1; min-width: 0; white-space: nowrap; font-size: 14px; color: #E6EDF8">Maelstrom Weapon</span></div>
+<div style="${LABEL}" onMouseEnter="{{t.mwTip}}" onMouseLeave="{{unhover}}"><img src="{{t.mwIcon}}" alt="" draggable="false" style="width: 20px; height: 20px; border: 1px solid #2D3D5C; flex: none"><sc-if value="{{wide}}"><span style="flex: 1; min-width: 0; white-space: nowrap; font-size: 14px; color: #E6EDF8">Maelstrom Weapon</span></sc-if></div>
 <div style="{{t.mwRowBox}}"><sc-for list="{{t.mwCells}}" as="g"><div style="{{g.style}}" onMouseEnter="{{g.enter}}" onMouseLeave="{{unhover}}">{{g.label}}</div></sc-for></div>
 </div>
 <div style="${ROW}; align-items: center; border-bottom: 1px solid #1A2539">
-<div style="padding-right: 10px; text-align: right; font-size: 12px; color: #7B8CA5">Spent</div>
+<div style="padding-right: var(--tl-pad, 10px); text-align: right; font-size: 12px; color: #7B8CA5">Spent</div>
 <div style="position: relative; height: 30px; overflow: hidden"><sc-for list="{{t.mwSpends}}" as="g"><span style="{{g.style}}" onMouseEnter="{{g.enter}}" onMouseLeave="{{unhover}}">{{g.label}}</span></sc-for></div>
 </div>
-<div style="${ROW}; padding: 6px 0 2px"><div style="display: flex; justify-content: space-between; padding-right: 10px; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; color: #7B8CA5"><span>PRESSES</span><span>COUNT</span></div></div>
+<div style="${ROW}; padding: 6px 0 2px"><div style="display: flex; justify-content: space-between; padding-right: var(--tl-pad, 10px); white-space: nowrap; font-size: 12px; font-weight: 600; letter-spacing: var(--tl-caps, 0.08em); color: #7B8CA5"><span>PRESSES</span><sc-if value="{{wide}}"><span>COUNT</span></sc-if></div></div>
 <sc-for list="{{t.rows}}" as="r">
 <div style="${ROW}; align-items: center; height: 24px; border-bottom: 1px solid #141E2E">
-<div style="display: flex; align-items: center; gap: 8px; min-width: 0; padding-right: 10px"><sc-if value="{{r.icon}}"><img src="{{r.icon}}" alt="" style="width: 20px; height: 20px; border: 1px solid #2D3D5C; flex: none"></sc-if><sc-if value="{{r.noIcon}}"><span style="width: 20px; height: 20px; border: 1px solid #2D3D5C; background: #172133; flex: none; box-sizing: border-box"></span></sc-if><span style="flex: 1; min-width: 0; white-space: nowrap; font-size: 14px">{{r.name}}</span><span style="font-size: 13px; color: #7B8CA5; font-variant-numeric: tabular-nums">{{r.n}}</span></div>
-<div style="position: relative; height: 24px; overflow: hidden"><sc-for list="{{r.marks}}" as="m"><sc-if value="{{m.isIcon}}"><img src="{{m.icon}}" alt="" style="{{m.style}}" onMouseEnter="{{m.enter}}" onMouseLeave="{{unhover}}"></sc-if><sc-if value="{{m.isTick}}"><span style="{{m.style}}" onMouseEnter="{{m.enter}}" onMouseLeave="{{unhover}}"></span></sc-if></sc-for></div>
+<div style="${LABEL}" onMouseEnter="{{r.tip}}" onMouseLeave="{{unhover}}"><sc-if value="{{r.icon}}"><img src="{{r.icon}}" alt="" draggable="false" style="width: 20px; height: 20px; border: 1px solid #2D3D5C; flex: none"></sc-if><sc-if value="{{r.noIcon}}"><span style="width: 20px; height: 20px; border: 1px solid #2D3D5C; background: #172133; flex: none; box-sizing: border-box"></span></sc-if><sc-if value="{{wide}}"><span style="flex: 1; min-width: 0; white-space: nowrap; font-size: 14px">{{r.name}}</span></sc-if><span style="font-size: 13px; color: #7B8CA5; font-variant-numeric: tabular-nums">{{r.n}}</span></div>
+<div style="position: relative; height: 24px; overflow: hidden"><sc-for list="{{r.marks}}" as="m"><sc-if value="{{m.isIcon}}"><img src="{{m.icon}}" alt="" draggable="false" style="{{m.style}}" onMouseEnter="{{m.enter}}" onMouseLeave="{{unhover}}"></sc-if><sc-if value="{{m.isTick}}"><span style="{{m.style}}" onMouseEnter="{{m.enter}}" onMouseLeave="{{unhover}}"></span></sc-if></sc-for></div>
 </div>
 </sc-for>
-<div style="${ROW}; padding: 8px 0 2px"><div style="display: flex; justify-content: space-between; padding-right: 10px; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; color: #7B8CA5"><span>BUFFS</span><span>UPTIME</span></div></div>
+<div style="${ROW}; padding: 8px 0 2px"><div style="display: flex; justify-content: space-between; padding-right: var(--tl-pad, 10px); white-space: nowrap; font-size: 12px; font-weight: 600; letter-spacing: var(--tl-caps, 0.08em); color: #7B8CA5"><span>BUFFS</span><sc-if value="{{wide}}"><span>UPTIME</span></sc-if></div></div>
 <sc-for list="{{t.buffs}}" as="b">
 <div style="${ROW}; align-items: center; height: 18px">
-<div style="display: flex; align-items: center; gap: 8px; min-width: 0; padding-right: 10px"><sc-if value="{{b.icon}}"><img src="{{b.icon}}" alt="" style="width: 16px; height: 16px; flex: none"></sc-if><sc-if value="{{b.noIcon}}"><span style="width: 16px; height: 16px; border: 1px solid #2D3D5C; background: #172133; flex: none; box-sizing: border-box"></span></sc-if><span style="flex: 1; min-width: 0; white-space: nowrap; font-size: 13px">{{b.name}}</span><span style="${VAL_DIM}">{{b.up}}</span></div>
+<div style="${LABEL}" onMouseEnter="{{b.tip}}" onMouseLeave="{{unhover}}"><sc-if value="{{b.icon}}"><img src="{{b.icon}}" alt="" draggable="false" style="width: 16px; height: 16px; flex: none"></sc-if><sc-if value="{{b.noIcon}}"><span style="width: 16px; height: 16px; border: 1px solid #2D3D5C; background: #172133; flex: none; box-sizing: border-box"></span></sc-if><sc-if value="{{wide}}"><span style="flex: 1; min-width: 0; white-space: nowrap; font-size: 13px">{{b.name}}</span></sc-if><span style="${VAL_DIM}">{{b.up}}</span></div>
 <div style="position: relative; height: 18px; overflow: hidden"><sc-for list="{{b.segs}}" as="g"><div style="{{g.style}}" onMouseEnter="{{g.enter}}" onMouseLeave="{{unhover}}">{{g.label}}</div></sc-for></div>
 </div>
 </sc-for>
 </div>
 </sc-if>`;
-  const MARKUP = `<sc-if value="{{isQuick}}"><div style="padding: 12px 16px 16px; display: flex; flex-direction: column; gap: 8px">${BLOCK}</div></sc-if>
-<sc-if value="{{isCompare}}"><section style="background: #121A28; border: 1px solid #2D3D5C">
-<div style="padding: 9px 14px; background: #1A2539; border-bottom: 1px solid #2D3D5C; color: #C9D4E5">Timeline</div>
-<div style="padding: 12px 16px 16px; display: flex; flex-direction: column; gap: 8px">
+  const MARKUP = `<sc-if value="{{isQuick}}"><div style="{{vars}}padding: 12px var(--tl-side, 16px) 16px; display: flex; flex-direction: column; gap: 8px">${BLOCK}</div></sc-if>
+<sc-if value="{{isCompare}}"><section style="{{vars}}background: #121A28; border: 1px solid #2D3D5C">
+<div style="padding: 9px var(--tl-head, 14px); background: #1A2539; border-bottom: 1px solid #2D3D5C; color: #C9D4E5">Timeline</div>
+<div style="padding: 12px var(--tl-side, 16px) 16px; display: flex; flex-direction: column; gap: 8px">
 <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding-bottom: 4px"><sc-for list="{{actorSeg}}" as="s"><button style="{{s.style}}" onClick="{{s.pick}}" aria-pressed="{{s.on}}"><span style="color: #7B8CA5; margin-right: 6px">{{s.letter}}</span>{{s.label}}</button></sc-for></div>
 ${BLOCK}
 </div></section></sc-if>
 <sc-if value="{{tip.show}}"><div style="{{tip.style}}"><div style="display: flex; align-items: center; gap: 8px"><sc-if value="{{tip.icon}}"><img src="{{tip.icon}}" alt="" style="width: 22px; height: 22px; border: 1px solid #2D3D5C"></sc-if><span style="color: #E6EDF8; font-weight: 600">{{tip.title}}</span></div><div style="color: #7FC4F5; font-size: 13px">{{tip.sub}}</div><sc-for list="{{tip.lines}}" as="l"><div style="color: #C9D4E5; font-size: 13px">{{l.text}}</div></sc-for></div></sc-if>`;
 
   class TimelineView extends root.DCLogic {
-    constructor() { super(); this.state = { span: 30, v0: 0, allBuffs: false, tip: null, actor: null }; this.chartPx = 900; }
+    constructor() { super(); this.state = { span: null, v0: 0, allBuffs: false, tip: null, actor: null }; this.chartPx = 900; this.small = false; }
+    // Until a view is picked: 30 s, and 15 s on a phone, where 30 s has no room for the icons.
+    span() { return this.state.span === null ? (this.small ? 15 : 30) : this.state.span; }
     tipAt(ev, t) {
       const W = root.innerWidth || 1440, H = root.innerHeight || 900;
       const x = ev.clientX + 290 > W ? ev.clientX - 284 : ev.clientX + 14, y = ev.clientY + 150 > H ? ev.clientY - 140 : ev.clientY + 16;
+      // On a phone neither side has room for the box: it goes above the finger, inside the screen.
+      if (this.small) { const up = ev.clientY > 190; this.setState({ tip: Object.assign({ x: Math.max(8, Math.min(W - 278, ev.clientX - 135)), y: up ? null : ev.clientY + 28, up: up ? H - ev.clientY + 22 : null }, t) }); return; }
       this.setState({ tip: Object.assign({ x, y }, t) });
     }
+    // One drawing per frame, however many moves arrive in it.
+    show(v0) {
+      this.next = v0;
+      if (!this.raf) this.raf = requestAnimationFrame(() => { this.raf = 0; this.setState({ v0: this.next, tip: null }); });
+    }
+    halt() { this.speed = 0; }
+    glide(speed, clamp) {
+      let last = performance.now(), at = this.next;
+      this.speed = speed;
+      const step = (now) => {
+        if (!this.speed) return;
+        const dt = Math.min(50, Math.max(0, now - last)), to = clamp(at + this.speed * dt);
+        last = now;
+        if (dt && to === at) { this.speed = 0; return; }
+        at = to;
+        this.setState({ v0: at });
+        this.speed *= Math.exp(-dt / 320);
+        if (Math.abs(this.speed) < Math.abs(speed) / 40) this.speed = 0; else requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }
     win(len) {
-      const span = this.state.span === 'all' ? len : Math.min(this.state.span, len);
+      const pick = this.span(), span = pick === 'all' ? len : Math.min(pick, len);
       const v0 = Math.max(0, Math.min(len - span, this.state.v0));
       return { span, v0, v1: v0 + span };
     }
     frame(len, w) {
       const { span, v0, v1 } = w;
       const clamp = (x) => Math.max(0, Math.min(len - span, x));
-      const step = span <= 15 ? 2 : span <= 30 ? 5 : span <= 60 ? 10 : 30;
+      const px1 = this.chartPx / span, on = this.span();
+      const step = this.small ? [2, 5, 10, 15, 30, 60].find((s) => s * px1 >= 42) || 60 : span <= 15 ? 2 : span <= 30 ? 5 : span <= 60 ? 10 : 30;
       const ticks = [];
       for (let t = Math.ceil(v0 / step) * step; t <= v1 + 1e-6; t += step) {
-        const x = (t - v0) / span * 100;
-        ticks.push({ label: mmss(t), style: 'position: absolute; left: ' + x + '%; transform: translateX(' + (x < 2 ? '0' : x > 98 ? '-100%' : '-50%') + '); font-size: 12px; color: #7B8CA5; white-space: nowrap; font-variant-numeric: tabular-nums',
+        const x = (t - v0) / span * 100, px = (t - v0) * px1, edge = this.small ? 14 : 0;
+        ticks.push({ label: mmss(t), style: 'position: absolute; left: ' + x + '%; transform: translateX(' + (x < 2 || px < edge ? '0' : x > 98 || px > this.chartPx - edge ? '-100%' : '-50%') + '); font-size: 12px; color: #7B8CA5; white-space: nowrap; font-variant-numeric: tabular-nums',
           line: 'position: absolute; top: 0; bottom: 0; left: ' + x + '%; width: 1px; background: #18233A' });
       }
-      const pick = (ns) => { const n = ns === 'all' ? len : ns, c = v0 + span / 2; this.setState({ span: ns, v0: Math.max(0, Math.min(len - n, c - n / 2)), tip: null }); };
+      const pick = (ns) => { const n = ns === 'all' ? len : ns, c = v0 + span / 2; this.halt(); this.setState({ span: ns, v0: Math.max(0, Math.min(len - n, c - n / 2)), tip: null }); };
       return {
         ticks, range: mmss(v0) + ' to ' + mmss(v1),
-        viewSeg: [['all', 'Whole fight'], [60, '1 min'], [30, '30 s'], [15, '15 s']].map(([id, label]) => ({ label, on: this.state.span === id, style: this.state.span === id ? SEG_ON : SEG_OFF, pick: () => pick(id) })),
+        viewSeg: [['all', 'Whole fight'], [60, '1 min'], [30, '30 s'], [15, '15 s']].map(([id, label]) => ({ label, on: on === id, style: on === id ? SEG_ON : SEG_OFF, pick: () => pick(id) })),
         buffSeg: [[false, 'Key buffs'], [true, 'All buffs']].map(([id, label]) => ({ label, on: this.state.allBuffs === id, style: this.state.allBuffs === id ? SEG_ON : SEG_OFF, pick: () => this.setState({ allBuffs: id, tip: null }) })),
-        panPrev: () => this.setState({ v0: clamp(v0 - span / 2) }), panNext: () => this.setState({ v0: clamp(v0 + span / 2) }),
+        panPrev: () => { this.halt(); this.setState({ v0: clamp(v0 - span / 2) }); }, panNext: () => { this.halt(); this.setState({ v0: clamp(v0 + span / 2) }); },
         ovWin: 'position: absolute; top: -1px; bottom: -1px; left: ' + (v0 / len * 100) + '%; width: ' + (span / len * 100) + '%; border: 1px solid #3FC9F2; background: rgba(63, 201, 242, 0.12); box-sizing: border-box; pointer-events: none',
         ovDown: (ev) => {
+          this.halt();
           const r = ev.currentTarget.getBoundingClientRect(), t = (ev.clientX - r.left) / r.width * len;
           const off = t >= v0 && t <= v1 ? t - v0 : span / 2;
           if (ev.currentTarget.setPointerCapture) ev.currentTarget.setPointerCapture(ev.pointerId);
@@ -273,6 +305,35 @@ ${BLOCK}
         },
         ovMove: (ev) => { if (!this.drag) return; const t = (ev.clientX - this.drag.r.left) / this.drag.r.width * len; this.setState({ v0: clamp(t - this.drag.off) }); },
         ovUp: () => { this.drag = null; },
+        // The chart is pulled sideways by a finger or the mouse and glides on after a flick; up and down still scrolls the
+        // page (touch-action: pan-y).
+        hand: this.swipe && this.swipe.on ? 'grabbing' : 'grab',
+        swDown: (ev) => {
+          this.halt();
+          if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+          this.swipe = { x: ev.clientX, v0, on: false, lx: ev.clientX, lt: ev.timeStamp, v: 0 };
+        },
+        swMove: (ev) => {
+          const w = this.swipe;
+          if (!w) return;
+          if (ev.pointerType === 'mouse' && !(ev.buttons & 1)) { this.swipe = null; this.forceUpdate(); return; }
+          if (!w.on) {
+            if (Math.abs(ev.clientX - w.x) < (ev.pointerType === 'mouse' ? 4 : 8)) return;
+            w.on = true; w.x = w.lx = ev.clientX; w.lt = ev.timeStamp;
+            if (ev.currentTarget.setPointerCapture) ev.currentTarget.setPointerCapture(ev.pointerId);
+          }
+          const dt = ev.timeStamp - w.lt;
+          if (dt > 0) { w.v = 0.6 * (ev.clientX - w.lx) / dt + 0.4 * w.v; w.lx = ev.clientX; w.lt = ev.timeStamp; }
+          this.show(clamp(w.v0 - (ev.clientX - w.x) / px1));
+        },
+        swUp: (ev) => {
+          const w = this.swipe;
+          this.swipe = null;
+          if (!w || !w.on) return;
+          this.forceUpdate();
+          if (ev.timeStamp - w.lt < 80 && Math.abs(w.v) > 0.15) this.glide(-w.v / px1, clamp);
+        },
+        swStop: () => { this.swipe = null; },
       };
     }
     pressTip(run, ci) {
@@ -294,7 +355,7 @@ ${BLOCK}
         const [t, v] = steps[i], tn = i + 1 < steps.length ? steps[i + 1][0] : len;
         if (v <= 0 || tn <= t || tn <= v0 || t >= v1) continue;
         const x0 = Math.max(t, v0), x1 = Math.min(tn, v1), px = (x1 - x0) * px1, k = 0.3 + 0.7 * v / max, h = tall ? tallH(v, max, H) : 0;
-        const pos = 'position: absolute; left: ' + ((x0 - v0) / span * 100) + '%; width: ' + ((x1 - x0) / span * 100) + '%; min-width: 1px; box-sizing: border-box; box-shadow: inset 1px 0 0 #121A28; ';
+        const pos = 'position: absolute; left: ' + ((x0 - v0) / span * 100) + '%; width: ' + ((x1 - x0) / span * 100) + '%; min-width: 1px; box-sizing: border-box; ' + (this.small && px < 3 ? '' : 'box-shadow: inset 1px 0 0 #121A28; ');
         const ink = 'background: ' + mix(color, k) + '; color: ' + (k > 0.6 ? '#0C1320' : '#E6EDF8') + '; font-size: 11px; font-weight: 600; text-align: center; overflow: hidden; white-space: nowrap; font-variant-numeric: tabular-nums; ';
         out.push({ label: px >= (v >= 10 ? 15 : 9) ? String(v) : '',
           style: tall ? pos + ink + 'bottom: 2px; height: ' + h + 'px; line-height: ' + Math.min(h, 16) + 'px' : pos + ink + 'top: 2px; bottom: 2px; line-height: ' + (H - 4) + 'px',
@@ -314,14 +375,17 @@ ${BLOCK}
           segs.push({ label: '', style: 'position: absolute; left: ' + ((x0 - v0) / span * 100) + '%; width: ' + ((x1 - x0) / span * 100) + '%; min-width: 2px; bottom: 4px; height: 10px; box-shadow: inset 1px 0 0 #121A28; background: ' + COL[grp],
             enter: (ev) => this.tipAt(ev, { icon, title: name, sub: mmss(sp[0], true) + ' to ' + mmss(sp[1], true) + ' (' + (sp[1] - sp[0]).toFixed(1) + ' s)', lines: [{ text: note }] }) });
         }
-        return { name, icon, noIcon: !icon, up: up.toFixed(1) + '%', segs };
+        return { name, icon, noIcon: !icon, segs, up: !this.small ? up.toFixed(1) + '%' : up > 0 && up < 0.5 ? '<1%' : Math.round(up) + '%',
+          tip: this.small ? (ev) => this.tipAt(ev, { icon, title: name, sub: up.toFixed(1) + '% uptime', lines: [{ text: n + (n === 1 ? ' time' : ' times') + ' this fight' }] }) : null };
       });
     }
     single(run, mwIcon) {
       const w = this.win(run.len), f = this.frame(run.len, w);
       const { span, v0, v1 } = w, px1 = this.chartPx / span;
       const first = run.b[0];
-      const ends = [-1e9, -1e9];
+      const ends = [-1e9, -1e9], inView = (st) => st >= v0 - 1 && st <= v1 + 1;
+      // Pixels a second needs before presses get icons and spends get numbers on a phone.
+      const ICON_PX = 11;
       const t = Object.assign(f, {
         info: 'One ' + mmss(run.len) + ' fight · ' + fmt(run.dps) + ' DPS · ' + run.c.length + ' presses', mwIcon,
         ovLine: stepPts(run.mw, 0, run.len, 32, 10),
@@ -331,19 +395,21 @@ ${BLOCK}
         // Faint guides at the 10 and 5 stack heights.
         mwRowBox: 'position: relative; height: 40px; overflow: hidden; background: linear-gradient(#2D3D5C, #2D3D5C) 0 ' + (38 - tallH(10, 10, 40)) + 'px / 100% 1px no-repeat, linear-gradient(#223049, #223049) 0 ' + (38 - tallH(5, 10, 40)) + 'px / 100% 1px no-repeat',
         // Spend labels take the upper line unless the one before would touch them, then the lower line.
-        mwSpends: run.mwSp.filter((sp) => sp[0] >= v0 - 1 && sp[0] <= v1 + 1).map(([st, from, to, by, icon, back]) => {
-          const x = (st - v0) / span * 100, label = span <= 60, text = '−' + (from - to), half = (text.length * 7 + 2) / 2, xp = (st - v0) * px1;
-          let lane = 0;
+        // On a phone the lines are dealt out over the whole fight, so a label keeps its line while the chart is pulled.
+        mwSpends: run.mwSp.filter((sp) => this.small || inView(sp[0])).map(([st, from, to, by, icon, back]) => {
+          const x = (st - v0) / span * 100, text = '−' + (from - to), half = (text.length * 7 + 2) / 2, xp = (st - v0) * px1;
+          let lane = 0, label = span <= 60 && (!this.small || (px1 >= ICON_PX && Math.min(ends[0], ends[1]) + 1 <= xp - half));
           if (label) { lane = ends[0] + 3 <= xp - half ? 0 : ends[1] + 3 <= xp - half ? 1 : 0; ends[lane] = xp + half; }
-          return { label: label ? text : '',
+          return { st, label: label ? text : '',
             style: label ? 'position: absolute; left: ' + x + '%; top: ' + (lane * 14) + 'px; transform: translateX(-50%); font-size: 11px; font-weight: 600; color: #F2A65A; white-space: nowrap; line-height: 16px; cursor: default; font-variant-numeric: tabular-nums'
               : 'position: absolute; left: ' + x + '%; top: 3px; width: 2px; height: 10px; background: #F2A65A',
             enter: (ev) => this.tipAt(ev, { icon: icon || mwIcon, title: (by || 'Maelstrom Weapon') + ' spent ' + (from - to), sub: mmss(st, true),
               lines: [{ text: 'Maelstrom Weapon ' + from + ' to ' + to }].concat(back ? [{ text: back + ' came back in the same moment' }] : []) }) };
-        }),
+        }).filter((g) => inView(g.st)),
       });
       t.buffSeg[1].label = 'All buffs (' + run.b.length + ')';
-      const iconMode = span <= 60, size = span <= 30 ? 20 : 14;
+      const iconMode = span <= 60 && (!this.small || px1 >= ICON_PX), size = this.small ? (px1 >= 22 ? 20 : 16) : span <= 30 ? 20 : 14;
+      if (this.small) t.mwTip = (ev) => this.tipAt(ev, { icon: mwIcon, title: 'Maelstrom Weapon', sub: 'Stacks over the fight', lines: [] });
       t.rows = run.ab.map(([name, icon, n], ai) => {
         const marks = [];
         run.c.forEach((c, ci) => {
@@ -353,7 +419,7 @@ ${BLOCK}
             ? { isIcon: true, isTick: false, icon, style: 'position: absolute; left: calc(' + x + '% - ' + size / 2 + 'px); top: ' + (24 - size) / 2 + 'px; width: ' + size + 'px; height: ' + size + 'px; border: 1px solid #0C1320; box-sizing: border-box', enter: (ev) => this.tipAt(ev, this.pressTip(run, ci)) }
             : { isIcon: false, isTick: true, style: 'position: absolute; left: ' + x + '%; top: 5px; width: 2px; height: 14px; background: #7FB1F5', enter: (ev) => this.tipAt(ev, this.pressTip(run, ci)) });
         });
-        return { name, icon, noIcon: !icon, n: String(n), marks };
+        return { name, icon, noIcon: !icon, n: String(n), marks, tip: this.small ? (ev) => this.tipAt(ev, { icon, title: name, sub: n + (n === 1 ? ' press' : ' presses') + ' this fight', lines: [] }) : null };
       });
       return t;
     }
@@ -366,11 +432,13 @@ ${BLOCK}
       const ready = !!(shown && shown.run);
       const tip = s.tip;
       return {
+        wide: !this.small, vars: this.small ? SMALL_VARS : '',
+        navRow: this.small ? 'display: flex; flex-direction: column; gap: 8px' : ROW + '; align-items: center',
         isQuick: p.kind !== 'compare', isCompare: p.kind === 'compare', ready, busy: !ready, status: (shown && shown.status) || p.status || 'Simming one fight for the timeline...',
         t: ready ? this.single(shown.run, p.mwIcon || '') : {},
         actorSeg: runs.map((r, i) => ({ letter: r.letter, label: r.name, on: i === ai, style: i === ai ? SEG_ON : SEG_OFF, pick: () => this.setState({ actor: i, tip: null }) })),
         tip: tip ? { show: true, icon: tip.icon, title: tip.title, sub: tip.sub, lines: tip.lines,
-          style: 'position: fixed; z-index: 50; left: ' + tip.x + 'px; top: ' + tip.y + 'px; width: 270px; box-sizing: border-box; padding: 9px 11px; display: flex; flex-direction: column; gap: 3px; background: #0C1320; border: 1px solid #3E6E9A; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); pointer-events: none' }
+          style: 'position: fixed; z-index: 50; left: ' + tip.x + 'px; ' + (tip.up ? 'bottom: ' + tip.up : 'top: ' + tip.y) + 'px; width: 270px; box-sizing: border-box; padding: 9px 11px; display: flex; flex-direction: column; gap: 3px; background: #0C1320; border: 1px solid #3E6E9A; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); pointer-events: none' }
           : { show: false },
         unhover: () => this.setState({ tip: null }),
       };
@@ -383,8 +451,14 @@ ${BLOCK}
     // A host hidden behind another tab has no width: measure again on every mount call (the page calls it on show).
     if (host.__tl) { host.__tl.props = props; host.__tl.measure(); host.__tl.forceUpdate(); return host.__tl; }
     const comp = root.mountDC(host, MARKUP, TimelineView, props);
-    // Chart width: the host less the padding (and the Compare section's border) and the label column.
-    const measure = () => { const wd = host.getBoundingClientRect().width - (comp.props.kind === 'compare' ? 34 : 32) - LABEL_W; if (wd > 200) comp.chartPx = wd; };
+    // Chart width: the host less the padding (and the Compare section's border) and the label column. A hidden host has
+    // no width: the window says whether this is a phone until the page shows it.
+    const measure = () => {
+      const W = host.getBoundingClientRect().width || root.innerWidth || 1440;
+      comp.small = W < NARROW;
+      const lay = comp.small ? LAY.small : LAY.wide;
+      comp.chartPx = Math.max(50, W - (comp.props.kind === 'compare' ? 2 : 0) - 2 * lay.side - lay.label);
+    };
     comp.measure = measure;
     measure();
     root.addEventListener('resize', () => { if (host.isConnected) { measure(); comp.forceUpdate(); } });

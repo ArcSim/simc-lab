@@ -8,7 +8,7 @@
   const SKIP = new Set(['hint-placeholder-val', 'hint-placeholder-count', 'hint-size']);
   const BOOL = new Set(['disabled', 'readonly', 'checked', 'selected']);
   const EVENTS = { onclick: 'click', oncontextmenu: 'contextmenu', oninput: 'input', onchange: 'change', onmouseenter: 'mouseenter', onmouseleave: 'mouseleave',
-    onpointerdown: 'pointerdown', onpointermove: 'pointermove', onpointerup: 'pointerup' };
+    onpointerdown: 'pointerdown', onpointermove: 'pointermove', onpointerup: 'pointerup', onpointercancel: 'pointercancel' };
 
   function lookup(scope, path) {
     if (path === 'true') return true;
