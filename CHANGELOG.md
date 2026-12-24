@@ -1,5 +1,52 @@
 # SimC Lab changelog
 
+## Dec 23, 2026
+
+- **New tab, PTR Changes:** what each 12.2 PTR patch did to Stormbringer and Totemic, on 1 target and 6 targets. Green is
+  up, red is down. Pick a build to see it per ability, click an ability for what moved it, or see each of Blizzard's
+  changes on its own. The PTR updates are numbered: PTR 4 is Dec 22 (build 71601).
+- **12.2 PTR build 71601 (the Dec 22 Enhancement changes):** every 12.2 sim, build and talent tooltip is on the new numbers.
+  - Arc Discharge: 2 stacks no longer add up. Lava Lash gets +75% and the free Stormstrike hits for 100%, and that
+    Stormstrike now uses Stormblast and can Stormflurry, as in the new PTR logs.
+  - Ride the Lightning hits at 85%, which SimC does not have yet.
+  - Windlash hits for a full auto attack again, not 83%.
+  - Doom Winds from Ascendance, from 111 PTR logs: each spender rolls once, with 2% for each Maelstrom it uses plus 1% for each
+    Maelstrom spent since your last Doom Winds. A proc or pressing Ascendance starts it over.
+  - Totemic: Tremor and the Searing Totem hit 25% harder, matching the PTR. SimC gave their 25% bonus only to Surging Bolt.
+    That is +3% for Totemic on 1 target and +4% on 6.
+- **Season 3 4pc is the default set now:** the page opens on it, picking a build uses it, and Compare, What's Fixed and PTR
+  Changes start on it. S2 4pc and 2+2 are still on every build card. A character you paste keeps the set it wears.
+- What the patch does with the Season 3 set: on 1 target Stormbringer -7.2%, Totemic -2.6%. On 6 targets Stormbringer +4.2%,
+  Totemic +6.0%.
+- The Season 3 4-set's Lava Lash reset did not work on the PTR before Dec 22. It works now.
+- **New Stormbringer builds,** with one new rotation for all of them on both sets. Outside Doom Winds and Ascendance they spend
+  Maelstrom earlier: on 1 target Lightning Bolt and Tempest at 7, on packs Tempest first at 6, then Chain Lightning at 6.
+  - ST: +2% with every set. S3 4pc takes Chaining Storms instead of Fire Nova, S2 4pc and 2+2 keep the talents it had. The set
+    buttons on the card pick the right build.
+  - AoE: with S3 4pc +7% on 2 targets, +8% on 3 and +9% on 6. With S2 4pc +4%, +5% and +7%. Supercharge instead of Storm Swell in
+    the hero tree. It beats the ST build from 2 targets up.
+  - Hot Hand: +2% with S3 4pc, with Converging Storms and Chaining Storms instead of Lashing Flames and Voltaic Blaze. +3% with S2 4pc
+    and +2% with 2+2, on the talents it had. The set buttons pick the right build here too.
+- **New Totemic builds,** each with new talents and its own new rotation:
+  - ST with the Season 3 set: +7% on 1 target. Flurry, Lightning Strikes, Thunder Capacitor and Feral Spirit instead of
+    Voltaic Blaze and 3 points of Storm Unleashed, with Pulse Capacitor and Oversurge in the hero tree.
+  - ST with the Season 2 set is now a build of its own: the same, but with Voltaic Blaze instead of Storm's Wrath. +3% with
+    S2 4pc, +5% with 2+2. The set buttons on the card pick the right build.
+  - AoE: +3% on 2, 3 and 6 targets. Lightning Strikes and Thunder Capacitor instead of 2 points of Storm Unleashed,
+    with Oversurge in the hero tree.
+- Deeply Rooted Elements what-if: retuned for the patch, and it plays the new Stormbringer rotation. It now reads 2 to 3% ahead of
+  the Ascendance build on 1 target.
+- What's Fixed: updated for the new build. Bugs the PTR fixed itself are greyed out with "Fixed in PTR 4", like
+  the Arc Discharge 2-stack bug. Ride the Lightning and the totem damage are new. SimC's side now plays its own best rotation.
+- **Quick Sim: edit your talents.** Edit talents, under the character, opens the talent tree on that character's
+  talents. Use these talents sims them, and share links keep them. Reset goes back to the character's own.
+- **Compare:** every actor can be removed, the starting ones too.
+- **On a phone:** tap a talent to add a point, tap a full one to take it back, hold it to read it. Tooltips no longer get stuck
+  on the screen: any tap or scroll closes them.
+- Fixed: Stormbringer Hot Hand did not run on Live 12.1.7 data.
+- Fixed: on a phone the talent tree's left side was cut off. It now scrolls inside its box. A long character name no
+  longer makes the page wider than the screen.
+
 ## Dec 17, 2026
 
 - **New tab, What we fixed:** everything SimC gets wrong on 12.2, each next to what the PTR logs show and what

@@ -21,12 +21,55 @@
   const text = (raw, scope) => raw.replace(HOLE, (_, p) => { const v = lookup(scope, p); return v == null ? '' : String(v); });
   const value = (raw, scope) => { const m = raw.match(WHOLE); return m ? lookup(scope, m[1]) : text(raw, scope); };
 
+  // A finger has no hover: phones send a made-up mouseenter after a tap and no mouseleave until something else that
+  // listens to a mouse is tapped, so a tooltip stays up. Under a finger: a tap does what the element does (or opens its
+  // tooltip when it does nothing else), holding opens the tooltip, and any touch or scroll closes it.
+  const HOLD_MS = 450, SLOP = 10;
+  const comps = [];
+  let touchAt = 0, byTouch = false, press = null, tipEl = null;
+  const touched = () => Date.now() - touchAt < 800;
+  const closeTips = () => { let n = 0; for (const c of comps) if (c.state.tip) { c.setState({ tip: null }); n++; } return n; };
+  function hoverEl(t) { let e = t && t.nodeType === 1 ? t : t && t.parentElement; while (e && !(e.__h && typeof e.__h.mouseenter === 'function')) e = e.parentElement; return e || null; }
+  function openTip(p) {
+    if (!document.contains(p.el) || typeof p.el.__h.mouseenter !== 'function') return;
+    tipEl = p.el;
+    p.el.__h.mouseenter({ type: 'mouseenter', clientX: p.x, clientY: p.y, target: p.el, currentTarget: p.el, touch: true, preventDefault() {} }, true);
+  }
+  const drop = () => { if (press) clearTimeout(press.timer); press = null; };
+  document.addEventListener('touchstart', (e) => {
+    drop(); touchAt = Date.now(); byTouch = true;
+    if (e.touches.length > 1) { closeTips(); tipEl = null; return; }
+    const t = e.touches[0], box = document.querySelector('[role=tooltip]'), r = box && box.getBoundingClientRect();
+    const onTip = !!r && t.clientX >= r.left && t.clientX <= r.right && t.clientY >= r.top && t.clientY <= r.bottom;
+    const was = closeTips() ? tipEl : null, el = hoverEl(e.target);
+    tipEl = null;
+    press = { el, x: t.clientX, y: t.clientY, was, onTip, held: false, moved: false, timer: 0 };
+    if (el && !onTip) { const p = press; p.timer = setTimeout(() => { if (press === p && !p.moved) { p.held = true; openTip(p); } }, HOLD_MS); }
+  }, { capture: true, passive: true });
+  document.addEventListener('touchmove', (e) => {
+    const t = e.touches[0];
+    if (press && !press.held && Math.hypot(t.clientX - press.x, t.clientY - press.y) > SLOP) { press.moved = true; clearTimeout(press.timer); }
+  }, { capture: true, passive: true });
+  document.addEventListener('touchend', (e) => {
+    const p = press;
+    drop(); touchAt = Date.now();
+    if (!p) return;
+    if (p.held || p.onTip) { if (e.cancelable) e.preventDefault(); return; }
+    if (!p.moved && p.el && p.el !== p.was && !p.el.closest('button, a, input, select, textarea, label')) openTip(p);
+  }, { capture: true, passive: false });
+  document.addEventListener('touchcancel', () => { drop(); touchAt = Date.now(); }, true);
+  // Holding also asks for the browser's own menu, which is the talent tree's "take a point back".
+  document.addEventListener('contextmenu', (e) => { if ((press || touched()) && hoverEl(e.target)) { e.preventDefault(); e.stopPropagation(); } }, true);
+  document.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && !touched()) byTouch = false; }, true);
+  document.addEventListener('scroll', () => { if (byTouch) closeTips(); }, { capture: true, passive: true });
+
   function bind(el) {
     el.__bound = el.__bound || {};
     for (const type of Object.keys(el.__h)) {
       if (el.__bound[type]) continue;
       el.__bound[type] = true;
-      el.addEventListener(type, (ev) => { const f = el.__h[type]; if (typeof f === 'function') f(ev); });
+      const hover = type === 'mouseenter' || type === 'mouseleave';
+      el.addEventListener(type, (ev) => { const f = el.__h[type]; if (typeof f === 'function' && !(hover && touched())) f(ev, touched()); });
     }
   }
 
@@ -70,6 +113,7 @@
     for (const c of node.childNodes) build(c, scope, kids);
     for (const k of kids) el.appendChild(k);
     if ('value' in el.__props) el.value = el.__props.value;
+    if (el.__h.mouseenter) el.setAttribute('data-tip', '');
     bind(el);
     out.push(el);
   }
@@ -104,6 +148,7 @@
     const tpl = doc.body;
     const comp = new Component();
     comp.props = props || {};
+    comps.push(comp);
     let queued = false;
     const render = () => {
       queued = false;

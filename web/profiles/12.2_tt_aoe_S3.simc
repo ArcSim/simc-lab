@@ -1,13 +1,16 @@
-# 12.2 Enhancement Totemic, AoE build with Ascendance (Dec 10, 2026).
-# Engine: ArcSim/simc branch arc-dw-rise at 1f257753d (12.2.0.71371 PTR data, Shadowflame Attack x1.15).
-# Talents vs the default MID2 Totemic: Ascendance instead of Elemental Assault; Fire Nova and Chaining Storms instead of
-# Stormblast and Stormflurry.
-# Set: S3 4pc (set_bonus lines below). At 3 targets S3 4pc is best (S2 4pc -0.69%, S2 2pc + S3 2pc -0.94%); at 6 targets
-# S2 2pc + S3 2pc is +0.33% (844,616) and S2 4pc +0.04% over it.
-# APL: the engine default with the aoe Chain Lightning spender at 8+ Maelstrom Weapon instead of 10
-# (chain_lightning,if=buff.maelstrom_weapon.stack>=8 in place of the >=(9+1*talent.surging_totem.enabled) line).
-# 6 targets, Patchwerk 5 min: 841,850 DPS, +101,013 (+13.63%, se 262) over the default Totemic build on S3 (5k x 6 seeds).
-# 3 targets: 488,510, +3.17% (se 116). At 2 targets it ties Ascendance for Elemental Assault (+0.5%, screen).
+# 12.2 Enhancement Totemic, AoE build with Ascendance and 2 points in Storm Unleashed (Dec 22, 2026).
+# Engine: ArcSim/simc branch arc-dw-rise at b64d33e7e or newer (PTR 12.2.0.71601 data).
+# Totems hit about 25% harder from engine b64d33e7e on (the spec's guardian damage bonus reached only Surging Bolt before). On it, Patchwerk 5 min, tt_st_S3 / tt_aoe_S3: 1t 266,418 / 244,139,
+# 2t 395,946 / 387,012, 3t 534,039 / 534,601, 4t 647,118 / 687,290, 6t 842,966 / 934,268. Talents and rotation searched again on it (Dec 23): nothing better. The gains below are from before.
+# Talents vs the Dec 10 build: Storm Unleashed 2/4 instead of 4/4, plus Thunder Capacitor and Lightning Strikes. Hero: Oversurge instead of
+# Amplification Core (Supportive Imbuements stays: Pulse Capacitor loses about 1% at 6 targets).
+# Set: S3 4pc (set_bonus lines below). S2 4pc is 2.5% lower at 3 targets and 1.7% at 6; S2 2pc + S3 2pc is 0.5% lower at 3 and 0.6% higher at 6.
+# Patchwerk 5 min vs the Dec 10 build, 6 fresh seeds, every seed up, canary 0: 2 targets 374,388 (+2.13%, but tt_st_S3 is better there), 3 targets 515,041 (+2.13%),
+# 6 targets 899,231 (+0.74%).
+# The rotation is the same in all three Totemic files (tt_st_S3, tt_st_S2, tt_aoe_S3): single_totemic from the 1 target search, aoe from the AoE search. On 2 targets use tt_st_S3:
+# 381,513 vs 373,947 for tt_aoe_S3 (+2.0%, 3 seeds); 3 targets tt_aoe_S3 +0.5%, 4 targets +6.8%.
+# Rotation (aoe) vs the Dec 10 build: Primordial Storm at 10 Maelstrom Weapon right after Surging Totem; the Whirling Air Crash Lightning during
+# Doom Winds / Ascendance right after Ascendance; Chain Lightning at 8+ above Doom Winds while Hot Hand is down.
 shaman="MID2_Shaman_Enhancement_Totemic"
 source=default
 spec=enhancement
@@ -15,7 +18,7 @@ level=90
 race=troll
 role=attack
 position=back
-talents=CcQAAAAAAAAAAAAAAAAAAAAAAMzMzMzMjZmxMzMzYGAAAAAAAAwGWgNYGLasNAmJYDgZZGzMjllZswMzGLzMzMMMmBAAYMmRMzAMYMA
+talents=CcQAAAAAAAAAAAAAAAAAAAAAAMzMzMzMjZmxMzMzYGAAAAAAAAwGWgNYGbasNAmJYDgZZGzMjllZswMzGLzMzMMMmBAAGzMmRMzAMYcBA
 omnium_talents=136822:1/136823:1/136817:1/136821:1/141201:1
 potion=potion_of_recklessness_2
 flask=flask_of_the_blood_knights_2
@@ -98,39 +101,41 @@ actions.single_totemic+=/flame_shock,if=!ticking
 actions.single_totemic+=/call_action_list,name=cooldowns
 actions.single_totemic+=/sundering,if=(talent.surging_elements.enabled|buff.whirling_earth.up|talent.feral_spirit.enabled)&(raid_event.adds.in>=30|fight_remains<=12)
 actions.single_totemic+=/lava_lash,if=buff.whirling_fire.up|buff.hot_hand.up
+actions.single_totemic+=/primordial_storm,if=buff.maelstrom_weapon.stack>=10
 actions.single_totemic+=/voltaic_blaze,if=set_bonus.midnight_season_2_2pc&(!buff.doom_winds.up|buff.maelstrom_weapon.stack<8)
-actions.single_totemic+=/primordial_storm,if=buff.bloodlust.up&buff.maelstrom_weapon.stack>=9
-actions.single_totemic+=/doom_winds,if=raid_event.adds.in>=30|fight_remains<=10
-actions.single_totemic+=/crash_lightning,if=!buff.crash_lightning.up|talent.storm_unleashed.enabled|(talent.thorims_invocation.enabled&(buff.doom_winds.up|buff.ascendance.up))
-actions.single_totemic+=/windstrike,if=talent.thorims_invocation.enabled&buff.ascendance.up
 actions.single_totemic+=/ascendance,if=ti_lightning_bolt
-actions.single_totemic+=/primordial_storm,if=(buff.maelstrom_weapon.stack>=10|buff.primordial_storm.remains<3.5&buff.maelstrom_weapon.stack>=5)
+actions.single_totemic+=/doom_winds,if=raid_event.adds.in>=30|fight_remains<=10
+actions.single_totemic+=/crash_lightning,if=!buff.crash_lightning.up|(talent.thorims_invocation.enabled&(buff.doom_winds.up|buff.ascendance.up))
 actions.single_totemic+=/stormstrike,if=talent.thorims_invocation.enabled&buff.doom_winds.up
-actions.single_totemic+=/lightning_bolt,if=talent.elemental_tempo.enabled&buff.hot_hand.up&buff.maelstrom_weapon.stack>=9&(cooldown.lava_lash.remains>gcd.max)&(cooldown.lava_lash.remains<=buff.maelstrom_weapon.stack*0.3)
-actions.single_totemic+=/lava_lash
-actions.single_totemic+=/stormstrike
 actions.single_totemic+=/voltaic_blaze
+actions.single_totemic+=/windstrike,if=talent.thorims_invocation.enabled&buff.ascendance.up
+actions.single_totemic+=/lava_lash
+actions.single_totemic+=/primordial_storm,if=(buff.maelstrom_weapon.stack>=10|buff.primordial_storm.remains<3.5&buff.maelstrom_weapon.stack>=5)
+actions.single_totemic+=/lightning_bolt,if=buff.maelstrom_weapon.stack>=6
+actions.single_totemic+=/lightning_bolt,if=talent.elemental_tempo.enabled&buff.hot_hand.up&buff.maelstrom_weapon.stack>=5&(cooldown.lava_lash.remains>gcd.max)&(cooldown.lava_lash.remains<=buff.maelstrom_weapon.stack*0.3)
+actions.single_totemic+=/stormstrike
 actions.single_totemic+=/crash_lightning
 actions.single_totemic+=/lightning_bolt,if=buff.maelstrom_weapon.stack>=5
 actions.single_totemic+=/flame_shock
 actions.aoe=voltaic_blaze,if=talent.surging_totem.enabled&dot.flame_shock.remains=0
 actions.aoe+=/flame_shock,if=!ticking
 actions.aoe+=/surging_totem
+actions.aoe+=/primordial_storm,if=buff.maelstrom_weapon.stack>=10
 actions.aoe+=/ascendance,if=ti_chain_lightning
+actions.aoe+=/crash_lightning,if=talent.thorims_invocation.enabled&buff.whirling_air.up&(buff.doom_winds.up|buff.ascendance.up)
 actions.aoe+=/call_action_list,name=cooldowns
 actions.aoe+=/sundering,if=talent.surging_elements.enabled|buff.whirling_earth.up
+actions.aoe+=/chain_lightning,if=buff.maelstrom_weapon.stack>=8&!buff.hot_hand.up
 actions.aoe+=/lava_lash,if=buff.whirling_fire.up
 actions.aoe+=/doom_winds
-actions.aoe+=/crash_lightning,if=talent.thorims_invocation.enabled&buff.whirling_air.up&(buff.doom_winds.up|buff.ascendance.up)
 actions.aoe+=/windstrike,if=talent.thorims_invocation.enabled&buff.whirling_air.up
 actions.aoe+=/stormstrike,if=talent.thorims_invocation.enabled&buff.doom_winds.up&buff.whirling_air.up
 actions.aoe+=/lava_lash,if=talent.splitstream.enabled&buff.hot_hand.up
 actions.aoe+=/tempest,if=buff.maelstrom_weapon.stack>=10&(!buff.ascendance.up|!buff.doom_winds.up)
-actions.aoe+=/primordial_storm,if=buff.maelstrom_weapon.stack>=10
 actions.aoe+=/crash_lightning,if=talent.thorims_invocation.enabled&(buff.doom_winds.up|buff.ascendance.up)&talent.splitstream.enabled&buff.hot_hand.up
 actions.aoe+=/windstrike,if=talent.thorims_invocation.enabled&talent.splitstream.enabled&buff.hot_hand.up
 actions.aoe+=/stormstrike,if=talent.thorims_invocation.enabled&buff.doom_winds.up&talent.splitstream.enabled&buff.hot_hand.up
-actions.aoe+=/chain_lightning,if=buff.maelstrom_weapon.stack>=(9+1*talent.surging_totem.enabled)&talent.splitstream.enabled&buff.hot_hand.up
+actions.aoe+=/chain_lightning,if=buff.maelstrom_weapon.stack>=6&talent.splitstream.enabled&buff.hot_hand.up
 actions.aoe+=/voltaic_blaze,if=talent.fire_nova.enabled|set_bonus.midnight_season_2_2pc
 actions.aoe+=/crash_lightning
 actions.aoe+=/windstrike,if=talent.thorims_invocation.enabled
