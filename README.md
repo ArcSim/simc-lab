@@ -31,6 +31,9 @@ any time. For official numbers use SimulationCraft or Raidbots.
   keep working.
 - The Timeline tab on a result shows one fight second by second (presses, Maelstrom Weapon, buffs), from one extra
   `iterations=1 log=1` run per actor with the same setup after each result (and for an opened link).
+- The Rotation tab turns simc's action list for the loaded setup into a priority list with presses per 5 minutes, next
+  to the full action list. Four builds have links (`#rotation-stormbringer-st`, `-stormbringer-aoe`, `-totemic-st`,
+  `-totemic-aoe`); any other setup is measured in the page with a short run and links as `#rotation=`.
 
 ## Build
 
@@ -51,6 +54,7 @@ them in a `_headers` file for Cloudflare Pages. The engine is about 106 MiB, so 
   logic; `dc.js` renders it; `lab2.js` runs the sims and reads the results.
 - `web/sim_worker.js`: runs the engine in a worker.
 - `web/timeline.js`: the fight timeline (reads simc's combat log; `web/data/tl_icons.json` maps its buffs to icons).
+- `web/rotation.js`: reads simc's report into the Rotation tab (`web/data/rotation.json`: presses of its four builds).
 - `web/data/`: the Enhancement talent tree, the spell-to-icon map and the tooltip text, and `fixes.json` for the What we
   fixed tab (each fix, what it is worth and its log evidence). `web/icons/`: the icons.
 - `web/profiles/`: the default characters (`MID2_*`) and the 12.2 builds (`12.2_*`).

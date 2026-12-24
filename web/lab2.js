@@ -87,6 +87,17 @@ const DRE_SWAP = 'spec_talents=ascendance:0/deeply_rooted_elements:1';
 const DRE_OLD = { sb_st: 'sb_dre', sb_aoe: 'sb_dre_aoe' };
 // A link's actor: name, build, Doom Winds, Arc Discharge, set, build card, and the DRE length only when one is on.
 const linkActor = (a, dre) => [a.name || '', a.build, a.dw ? 1 : 0, a.ad ? 1 : 0, a.tier || 0, a.src === 'build' ? 1 : 0].concat(dre ? [dre] : []);
+// The Rotation tab's builds, each on the Season 3 4pc: [build, tree, targets as written, targets simmed, icon's spell, link].
+const ROT = window.SimcRotation;
+const ROT_CARDS = [['sb_st', 'Stormbringer', '1 target', 1, 'tempest', 'stormbringer-st'], ['sb_aoe', 'Stormbringer', '2+ targets', 6, 'chain_lightning', 'stormbringer-aoe'],
+  ['tt_st', 'Totemic', '1 target', 1, 'surging_totem', 'totemic-st'], ['tt_aoe', 'Totemic', '3+ targets', 6, 'sundering', 'totemic-aoe']];
+const SIM_TABS = ['quick', 'compare', 'advanced'];
+// The sets a text states, later lines winning; a build's own gear wears the Season 2 4pc.
+const setsIn = (text, own) => {
+  const out = own ? { midnight_season_2_2pc: 1, midnight_season_2_4pc: 1, midnight_season_3_2pc: 0, midnight_season_3_4pc: 0 } : {};
+  for (const l of String(text).split('\n')) if (/^[ \t]*set_bonus=/.test(l)) for (const m of l.matchAll(/(midnight_season_\d_\dpc)=(\d)/g)) out[m[1]] = Number(m[2]);
+  return out;
+};
 const FIGHTS = { Patchwerk: 'Patchwerk', DungeonSlice: 'Dungeon slice', HecticAddCleanup: 'Hectic add cleanup' };
 const SLOTS = [['head', 'Head'], ['neck', 'Neck'], ['shoulders', 'Shoulders'], ['back', 'Back'], ['chest', 'Chest'], ['wrists', 'Wrists'],
   ['hands', 'Hands'], ['waist', 'Waist'], ['legs', 'Legs'], ['feet', 'Feet'], ['finger1', 'Ring'], ['finger2', 'Ring'],
@@ -225,12 +236,16 @@ function copyWhenReady(urlP) {
   const fixes = await fetch('data/fixes.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
   // The "PTR Changes" tab (data from design/simc-lab-canvas/gen_ptr.py).
   const ptrData = await fetch('data/ptr.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+  // Recorded presses of the Rotation tab's builds (design/rotation/gen_rotation.mjs).
+  const rotData = await fetch('data/rotation.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
   const tlMap = Object.assign({}, icons.spell, tlIcons);
   const tlIcon = (id) => (tlMap[id] ? 'icons/' + tlMap[id] + '.jpg' : '');
   const files = {};
   for (const fd of new Set([...Object.values(icons.spell), ...Object.values(icons.entry)])) files[fd] = 'icons/' + fd + '.jpg';
   for (const f of fixes.fixes || []) files[f.fd] = 'icons/' + f.fd + '.jpg';
   for (const fd of ptrData.icons || []) files[fd] = 'icons/' + fd + '.jpg';
+  for (const [, fd] of Object.values(ROT.BUFF)) files[fd] = 'icons/' + fd + '.jpg';
+  for (const [, , fd] of Object.values(ROT.SPELL).concat(Object.values(ROT.OTHER))) files[fd] = 'icons/' + fd + '.jpg';
   const lib = window.makeBoard(T, P, { files, spell: icons.spell, entry: icons.entry, tips }, builds122.builds || [], fixes, ptrData);
   const { BY_ID, maxRank } = lib;
   // Every build card's profile (its own talents and APL, set lines out), so a Compare actor sims its own build.
@@ -259,6 +274,17 @@ function copyWhenReady(urlP) {
     }
     return out;
   }
+  // The taken talents by simc's names, for the hero tree that is active.
+  const talentNames = (taken) => {
+    const sub = lib.heroSubOf(taken), out = new Map();
+    for (const n of T.nodes) {
+      const k = taken[n.id];
+      if (!k || !k.rank || n.t === 'x' || (n.t === 'h' && n.sub !== sub)) continue;
+      const e = n.e[n.ty === 1 ? 0 : Math.min(k.choice || 0, n.e.length - 1)];
+      out.set(e[0].toLowerCase().replace(/[^a-z0-9 _]/g, '').replace(/ /g, '_'), k.rank);
+    }
+    return out;
+  };
   // Node 92219 is the Ascendance / Deeply Rooted Elements choice: choice 0 is DRE.
   const takesDre = (taken) => !!(taken && taken[92219] && taken[92219].choice === 0);
   const hasDre = (text) => String(text || '').split('\n').some((l) => {
@@ -301,8 +327,8 @@ function copyWhenReady(urlP) {
     // pasted profile or Advanced input that takes it, a Compare talent actor that takes it.
     dreOk(id) {
       const s = this.state;
-      if (this.mode() === 'advanced') return hasDre(s.advText ?? withTalents(s.profileText, s.qTal));
-      if (s.qTal && this.mode() === 'quick' && id === s.profile) return takesDre(decode(s.qTal));
+      if (this.simMode() === 'advanced') return hasDre(s.advText ?? withTalents(s.profileText, s.qTal));
+      if (s.qTal && this.simMode() === 'quick' && id === s.profile) return takesDre(decode(s.qTal));
       return !!DRE_BUILDS[id] || (id === 'paste' && hasDre(s.profileText));
     }
     dreActor(a) {
@@ -312,6 +338,8 @@ function copyWhenReady(urlP) {
       return takesDre(b && b.taken);
     }
     profile() { return this.state.profile; }
+    // The setup tab in use, or the one the player came from.
+    simMode() { const m = this.mode(); return SIM_TABS.includes(m) ? m : this.state.rotFrom || 'quick'; }
     buildVer() { return this.state.tier || 0; }
     set(p) {
       const q = Object.assign({}, p);
@@ -347,15 +375,35 @@ function copyWhenReady(urlP) {
     // The page opens on the best single-target build of the reference runs on the default set.
     loadTop() { const t = lib.topST(); return this.loadDefault(t ? t.id : 'sb', t ? t.ver : undefined); }
     componentDidMount() {
-      const m = location.hash.match(/^#s=([\w-]+)$/), kept = takeKept();
+      const m = location.hash.match(/^#s=([\w-]+)$/), rot = location.hash.match(/^#rotation=([\w-]+)$/), kept = takeKept();
       if (kept) this.loadShared(kept, true);
       else if (STORED) this.loadStored(STORED[2]);
       else if (m) this.loadShared(m[1]);
+      else if (rot) this.loadRotation(rot[1]);
       else this.loadTop();
       // #fixes opens the "What's Fixed" tab, so its evidence can be linked.
       if (location.hash === '#fixes') this.setState({ mode: 'fixes' });
       if (location.hash === '#ptr') this.setState({ mode: 'ptr' });
+      this.openRotation();
+      // A rotation link opened in a tab that already shows the page.
+      if (window.addEventListener) window.addEventListener('hashchange', () => { const r = location.hash.match(/^#rotation=([\w-]+)$/); if (r) this.loadRotation(r[1]); else this.openRotation(); });
       this.watchBuild();
+    }
+    // #rotation opens the tab on the loaded setup, #rotation-stormbringer-st on that build.
+    openRotation() {
+      const m = location.hash.match(/^#rotation(?:-([a-z-]+))?$/);
+      if (!m) return;
+      const c = ROT_CARDS.find((x) => x[5] === m[1]), mode = this.mode();
+      this.setState(Object.assign({ mode: 'rotation', screen: 'setup', rotPick: c ? c[0] : '', rotCopied: '' }, SIM_TABS.includes(mode) ? { rotFrom: mode } : {}));
+    }
+    // #rotation=<setup> carries someone's own setup; the tab measures its rotation here.
+    async loadRotation(code) {
+      let p = null;
+      try { p = clean(await unpack(code), true); } catch { p = null; }
+      this.setState({ mode: 'rotation', screen: 'setup', rotFrom: p ? p.m : 'quick', rotPick: '', rotCopied: '' });
+      if (!p) { this.loadTop(); return; }
+      delete p.r;
+      await this.showShared(p, {}, 'rotation');
     }
     // A newer deploy (version.json names another build) offers a reload: looked up every 5 minutes and when the tab is back.
     watchBuild() {
@@ -410,7 +458,7 @@ function copyWhenReady(urlP) {
     // The setup as it stands, in the link format with no result: what a reload for a new build keeps.
     setupPayload() {
       const s = this.state;
-      return Object.assign({ v: 1, m: this.mode(), d: s.data, t: s.targets, i: s.iters, f: s.fight, dw: s.dw ? 1 : 0, ad: s.ad ? 1 : 0, tr: s.tier || 0,
+      return Object.assign({ v: 1, m: this.simMode(), d: s.data, t: s.targets, i: s.iters, f: s.fight, dw: s.dw ? 1 : 0, ad: s.ad ? 1 : 0, tr: s.tier || 0,
         p: DEFAULTS[s.profile] ? s.profile : stripProfile(s.profileText), x: s.advText == null ? null : stripProfile(s.advText), at: 0, e: SIMC, qt: s.qTal || '',
         a: (s.actors || []).map((a) => linkActor(a, dreOf(a.dre))),
         c: (s.custom || []).map((b) => [b.id, b.label, lib.encode(b.taken)]), n: s.names || {} }, dreOf(s.dre) ? { dre: dreOf(s.dre) } : {});
@@ -431,11 +479,11 @@ function copyWhenReady(urlP) {
       await this.showShared(p, {});
     }
     // Restore the setup, read the profile, then show the result the link carries.
-    async showShared(p, stored) {
+    async showShared(p, stored, tab) {
       const custom = (p.c || []).map(([id, label, str]) => ({ id, label, taken: decode(str) })).filter((b) => b.taken);
       const actors = (p.a || []).map(([name, build, dw, ad, tier, card, dre]) => Object.assign({ name, build, dw: !!dw, ad: !!ad, tier: tier || 0 }, card && DEFAULTS[build] ? { src: 'build' } : {},
         dre ? { dre, dreDur: dre } : {}));
-      this.setState({ mode: p.m, data: p.d, targets: p.t, iters: p.i, fight: p.f, dw: !!p.dw, ad: !!p.ad, tier: p.tr || 0, dre: p.dre || 0, dreDur: p.dre || this.state.dreDur || 6,
+      this.setState({ mode: tab || p.m, data: p.d, targets: p.t, iters: p.i, fight: p.f, dw: !!p.dw, ad: !!p.ad, tier: p.tr || 0, dre: p.dre || 0, dreDur: p.dre || this.state.dreDur || 6,
         custom, names: p.n || {}, actors: actors.length ? actors : null });
       let text = String(p.p || '');
       if (DEFAULTS[p.p]) { text = await readPreset(p.p, p.tr); P.text[p.p] = text.split('\n'); }
@@ -539,7 +587,7 @@ function copyWhenReady(urlP) {
       P.text[id] = text.split('\n');
       this.setState(Object.assign({ profile: id, profileText: text, advText: null, qTal: '', qTaken: null }, preset && preset[3] ? { targets: preset[3] } : {},
         tier != null ? { tier, tierPc: tier || this.state.tierPc || 4, dw: true, ad: true } : {}));
-      this.check(text);
+      this.checked = this.check(text);
     }
     edit(text) {
       // A card's set is the card's: another character pasted over it starts on its own gear (tier card off). An edited card keeps it.
@@ -571,7 +619,7 @@ function copyWhenReady(urlP) {
     }
     // One sim (Quick, Advanced) or one sim with every actor (Compare), built from the current setup.
     buildRun() {
-      const s = this.state, mode = this.mode(), ptr = s.data === 'ptr';
+      const s = this.state, mode = this.simMode(), ptr = s.data === 'ptr';
       const actors = this.actors();
       // The DRE what-if acts only on what talents DRE (in Compare: each such actor's own switch).
       const dre = ptr && mode !== 'compare' && this.dreOk(s.profile) ? dreOf(s.dre) : 0;
@@ -678,12 +726,130 @@ function copyWhenReady(urlP) {
         const d = ps[0].collected_data.dps;
         this.setState({ screen: 'result', qres: Object.assign({ name: ps[0].name, dps: d.mean, err: d.mean_std_dev, abilities: abilities(ps[0]) }, common2), html: r.files['/report.html'] || '', input, ranAt: Date.now() });
         this.startTimeline(ran, text, null, [], []);
+        if (ran.fight === 'Patchwerk') this.rotKeep(this.rotKey(text, ran.targets, ran.data), ps[0], r.files['/report.html'], d.mean);
       }
+    }
+    // ---- the Rotation tab ----
+    // What a finished run says about its rotation, kept by the exact input it ran.
+    rotKey(text, targets, data) { return data + '|' + targets + '|' + text; }
+    rotKeep(key, player, html, dps) {
+      const report = ROT.parseReport(html || '');
+      if (!report.length) return false;
+      this.rotRuns = this.rotRuns || new Map();
+      if (this.rotRuns.size > 30) this.rotRuns.clear();
+      this.rotRuns.set(key, { report, taken: decode(player.talents || ''), opener: ROT.openerOf(player, 9), dps: dps || 0 });
+      return true;
+    }
+    // The setup on the other tabs: Compare counts as its first actor.
+    rotLoaded() {
+      const s = this.state, from = this.simMode(), own = !DEFAULTS[s.profile], built = this.buildRun(), a = from === 'compare' ? this.actors()[0] : null;
+      const card = a ? a.src === 'build' : from !== 'advanced' || s.advText == null, id = a && card ? a.build : s.profile, b = card ? lib.buildOf(id) : null;
+      const on = a || s, tier = tierOf(on.tier), dre = a ? (this.dreActor(a) ? dreOf(a.dre) : 0) : built.ran.dre, text = built.blocks ? built.blocks[0] + '\n' : built.text;
+      const asIs = !!b && !own && s.data === 'ptr' && !!on.dw && !!on.ad && !dre && (from === 'compare' || !s.qTal);
+      const c = asIs && tier === 4 ? ROT_CARDS.find((x) => x[0] === id && x[3] === s.targets) : null;
+      const name = from === 'advanced' && s.advText != null ? nameIn(s.advText) || 'Your input' : a && !b ? a.name || 'Your actor' : b && (a || !own) ? b.label : (P.char.cur && P.char.cur.name) || 'Your character';
+      const set = b && (!own || a) ? (s.data === 'ptr' ? { 0: 'S2 4pc', 2: 'S2 2pc + S3 2pc', 4: 'S3 4pc' }[tier] : 'Live data') : s.data !== 'ptr' ? 'Live data' : tier === 4 ? 'S3 4pc' : tier === 2 ? 'S3 2pc' : '';
+      const v = asIs && b.v[tier] && b.v[tier]['t' + s.targets];
+      return { card: c ? c[0] : '', id: 'mine', name: name + (s.qTal && from !== 'compare' ? ' (edited talents)' : ''), set, targets: s.targets, text, sets: setsIn(text, !own), key: this.rotKey(text, s.targets, s.data), data: s.data, dps: v || 0,
+        hero: b ? b.tree : s.hero };
+    }
+    rotCard(id) {
+      const c = ROT_CARDS.find((x) => x[0] === id), b = lib.buildOf(id), raw = presetAt(id, 4), text = withEach(raw, TIER_LINES[4]) + '\n', rec = (rotData.builds || {})[id];
+      return { card: id, id, name: b.label, set: 'S3 4pc', targets: c[3], text, sets: setsIn(text, true), key: this.rotKey(text, c[3], 'ptr'), data: 'ptr', dps: b.v[4]['t' + c[3]], hero: c[1], link: c[5],
+        rec: rec && rotData.commit === builds122.commit && rec.stamp === ROT.stamp(raw) && rec.targets === c[3] ? rec : null };
+    }
+    // The setup on show: the picked build, or what the other tabs hold (null while the builds are still loading).
+    rotShown() {
+      if (!this.presetsIn) return null;
+      if (ROT_CARDS.some((c) => c[0] === this.state.rotPick)) return this.rotCard(this.state.rotPick);
+      const l = this.rotLoaded();
+      return l.card ? this.rotCard(l.card) : l;
+    }
+    // Its rotation with the presses: recorded, from a run on this page, or null (then syncRotation measures it).
+    rotRead(x) {
+      this.rotRuns = this.rotRuns || new Map();
+      const key = x.rec ? 'recorded|' + x.id : x.key;
+      if (x.rec && !this.rotRuns.has(key)) this.rotRuns.set(key, { taken: null, opener: x.rec.opener, counts: x.rec.counts, dps: 0 });
+      const run = this.rotRuns.get(key);
+      if (!run || run.wait || run.bad) return run;
+      if (!run.lists) {
+        const m = String(x.text).match(/^[ \t]*talents=([A-Za-z0-9+/]+)[ \t\r]*$/m), taken = run.taken || (m && decode(m[1]));
+        run.lists = run.counts ? ROT.withCounts(x.text, run.counts) : ROT.fullApl(x.text, run.report);
+        run.list = ROT.priority(run.lists, { talents: taken ? talentNames(taken) : null, sets: x.sets, targets: x.targets });
+      }
+      return run;
+    }
+    // Measures the shown rotation once when nothing has it yet: 200 fights, about a second of the engine's time.
+    async syncRotation() {
+      if (this.mode() !== 'rotation') return;
+      if (!this.presetsIn) { await presetsReady; if (!this.presetsIn) { this.presetsIn = true; this.setState({}); } return; }
+      const x = this.rotShown(), s = this.state;
+      if (!x || (!x.card && (s.checking || !(P.char.cur && P.char.cur.name))) || this.rotRead(x)) return;
+      this.rotRuns.set(x.key, { wait: true });
+      const args = [...(x.data === 'ptr' ? ['ptr=1'] : []), '@profile', 'iterations=200', `threads=${THREADS}`, 'deterministic=1', 'seed=41000', `desired_targets=${x.targets}`, 'fight_style=Patchwerk', 'max_time=300', 'json2=/rot.json', 'html=/rot.html'];
+      const r = await runSim(x.text.replace(/^[ \t]*profileset.*$/gm, ''), args, ['/rot.json', '/rot.html']);
+      let ok = false;
+      try { ok = this.rotKeep(x.key, JSON.parse(r.files['/rot.json']).sim.players[0], r.files['/rot.html'], 0); } catch { ok = false; }
+      if (!ok) this.rotRuns.set(x.key, { bad: errorsOf(r).slice(-2).join(' ') || 'SimC could not read this rotation.' });
+      this.setState({});
+    }
+    rotLink(x) {
+      const here = location.origin + HOME;
+      return x.link ? Promise.resolve(here + '#rotation-' + x.link) : pack(this.setupPayload()).then((c) => here + '#rotation=' + c);
+    }
+    // Loads the shown setup on its own tab and runs it.
+    async rotSim(x) {
+      if (x.link) { this.setState({ mode: 'quick', screen: 'setup', data: 'ptr', fight: 'Patchwerk' }); await this.loadDefault(x.id, 4); await this.checked; } else this.setState({ mode: this.simMode(), screen: 'setup' });
+      this.run();
+    }
+    rotVals() {
+      if (this.mode() !== 'rotation') return super.rotVals();
+      const s = this.state, x = this.rotShown(), run = x && this.rotRead(x), on = (b) => (b ? 'true' : 'false'), apl = s.rotView === 'apl';
+      const icon = (fd) => files[fd] || '', hover = (sid, fd, title) => (ev) => this.setState({ tip: Object.assign({ sid, title, sub: '', icon: icon(fd) }, lib.tipPos(ev)) });
+      const spell = (k) => { const q = ROT.SPELL[k] || ROT.OTHER[k]; return q ? { name: q[0], icon: icon(q[2]), hover: hover(q[1], q[2], q[0]) } : { name: pretty(k), icon: '', hover: () => {} }; };
+      const chars = s.checking || !(P.char.cur && P.char.cur.name), mine = this.presetsIn ? this.rotLoaded() : null, showMine = mine && !mine.card;
+      const card = (id, tree, t, k, me) => ({ tree, t, icon: spell(k).icon, on: on(me), pick: () => this.setState({ rotPick: id, rotCopied: '', rotOpen: null, tip: null }),
+        style: 'display: flex; align-items: center; gap: 10px; min-width: 0; padding: 9px 12px; color: inherit; border: 1px solid ' + (me ? '#3FC9F2; background: #1A3253' : '#2D3D5C; background: #172133') });
+      const nT = (n) => n + (n === 1 ? ' target' : ' targets'), at = x ? x.id : s.rotPick;
+      const v = Object.assign(super.rotVals(), { rtBuilds: (showMine ? [card('mine', mine.name, (mine.set ? mine.set + ', ' : '') + nT(mine.targets), mine.hero === 'Totemic' ? 'surging_totem' : 'tempest', at === 'mine')] : [])
+        .concat(ROT_CARDS.map(([id, tree, t, , k]) => card(id, tree, t, k, at === id))) });
+      const dps = x && (x.dps || (run && run.dps));
+      v.rtLabel = x ? x.name : 'Rotation';
+      v.rtMeta = !x ? '' : (x.set ? x.set + ', ' : '') + (dps ? fmt(dps) + ' DPS on ' : '') + nT(x.targets);
+      const btn = (done) => 'padding: 9px 16px; font-weight: 600; color: #E6EDF8; border: 1px solid #3FC9F2; background: ' + (done ? '#1F4A3A' : '#1A3253');
+      v.rtCopied = !!s.rotCopied && s.rotCopied !== 'apl'; v.rtLink = s.rotCopied; v.rtCopyLabel = v.rtCopied ? 'Link copied' : 'Copy link'; v.rtCopyStyle = btn(v.rtCopied);
+      v.rtCopy = () => { if (!x) return; const u = this.rotLink(x); copyWhenReady(u); u.then((link) => this.setState({ rotCopied: link })); };
+      v.rtSim = () => { if (x && !(x.id === 'mine' && chars)) this.rotSim(x); };
+      v.rtViews = [['', 'Priority'], ['apl', 'Full APL']].map(([id, label]) => ({ label, on: on(apl === (id === 'apl')), pick: () => this.setState({ rotView: id, tip: null }), style: apl === (id === 'apl') ? SEG_ON : SEG_OFF }));
+      const ready = !!(run && run.list);
+      v.rtWait = ready ? '' : run && run.bad ? run.bad : x && x.id === 'mine' && s.charErr && !s.checking ? 'SimC could not read this profile. ' + s.charErr : 'Reading the rotation...';
+      v.rtIsList = ready && !apl; v.rtIsApl = ready && apl;
+      if (!ready) return v;
+      v.rtOpener = run.opener.map((k, i) => Object.assign(spell(k), { more: i < run.opener.length - 1 }));
+      v.rtCds = run.list.cds;
+      v.rtRows = run.list.rows.map((r, i) => ({ num: i + 1, name: r.spells.map((k) => spell(k).name).join(' / '), rule: r.rule, raw: r.raw, n: Math.round(r.n), spells: r.spells.map(spell), buffs: r.icons.filter((k) => ROT.BUFF[k]).map((k) => ({ icon: icon(ROT.BUFF[k][1]) })) }));
+      // The list that does the pressing starts open, the rest folded; a click changes that.
+      const sum = (l) => l.lines.reduce((a, q) => a + q.n, 0), top = run.lists.reduce((a, l) => (!a || sum(l) > sum(a) ? l : a), null);
+      v.rtLists = run.lists.map((l) => {
+        const open = (s.rotOpen || {})[l.name] ?? l === top, no = !l.runs;
+        return { name: l.name ? 'actions.' + l.name : 'actions', note: l.lines.length + (l.lines.length === 1 ? ' line' : ' lines') + (no ? ', not used here' : ''), open, expanded: on(open), toggle: () => this.setState({ rotOpen: Object.assign({}, s.rotOpen, { [l.name]: !open }) }),
+          style: 'width: 100%; display: flex; align-items: center; gap: 10px; padding: 11px 14px; text-align: left; border: none; color: inherit; background: ' + (open ? '#172133' : 'none'), arrow: 'flex: none; transform: rotate(' + (open ? 90 : 0) + 'deg)',
+          lines: !open ? [] : l.lines.map(({ n, line }) => {
+            const act = line.split(',')[0], q = spell(act), call = /^(call|run)_action_list$/.test(act) && line.match(/name=(\w+)/), used = n >= 0.05 || (!!call && l.runs && run.lists.some((o) => o.name === call[1] && o.runs));
+            return { act, rest: line.slice(act.length), n: n >= 0.95 ? String(Math.round(n)) : n >= 0.05 ? '<1' : '', icon: q.icon, hover: q.hover, style: 'display: flex; align-items: flex-start; gap: 8px; padding: 4px 0; border-top: 1px solid #1C283D; color: ' + (used ? '#C9D4E5' : '#7B8CA5'),
+              actStyle: 'font-weight: 600; color: ' + (used ? '#E6EDF8' : '#93A3BA') };
+          }) };
+      });
+      const done = s.rotCopied === 'apl';
+      v.rtCopyAplLabel = done ? 'APL copied' : 'Copy APL'; v.rtCopyAplStyle = SEG_OFF.replace('#1A2539', done ? '#1F4A3A' : '#1A2539') + '; font-weight: 600; color: #E6EDF8';
+      v.rtCopyApl = () => { navigator.clipboard.writeText(ROT.aplText(run.lists)); this.setState({ rotCopied: 'apl' }); };
+      return v;
     }
     renderVals() {
       const v = super.renderVals();
       setTimeout(() => this.syncTimeline(), 0);
       setTimeout(() => this.syncNewBuild(), 0);
+      if (this.mode() === 'rotation') setTimeout(() => this.syncRotation(), 0);
       const s = this.state, ran = s.ran || {}, mode = this.mode();
       const ptr = s.data === 'ptr';
       v.sourceHref = 'https://github.com/ArcSim/simc-lab'; v.engineHref = 'https://github.com/ArcSim/simc/tree/arc-dw-rise';

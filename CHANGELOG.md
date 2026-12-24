@@ -1,5 +1,13 @@
 # SimC Lab changelog
 
+## Dec 23, 2026, evening
+
+- **New tab, Rotation:** what to press, in order, with the reason and how often in a 5 minute fight. Four builds are one click
+  away: Stormbringer and Totemic, on 1 target and on packs.
+- It shows the rotation of what you have loaded: your build, set, target count, or the rotation lines you edited in Advanced.
+- **Full APL** shows every line SimC plays, how often each one is pressed, and copies it.
+- Copy link opens the page on that rotation. Sim this build runs it.
+
 ## Dec 23, 2026
 
 - **New tab, PTR Changes:** what each 12.2 PTR patch did to Stormbringer and Totemic, on 1 target and 6 targets. Green is
