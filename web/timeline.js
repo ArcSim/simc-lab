@@ -2,17 +2,38 @@
 // SimC Lab timeline: one fight of the simmed setup, from a one-iteration simc run with log=1 and json2.
 // Presses come from json2's action_sequence (the rotation's own casts, with the buffs up at each press);
 // buff spans and stack changes come from the log's gains / decrements / loses lines, to the millisecond.
+// Free casts and hits come from the log's performs / hits / ticks lines.
 (function (root) {
   const SMALL = new Set(['of', 'the', 'a', 'an', 'and', 'in', 'on']);
   const pretty = (s) => String(s).split('_').map((w, i) => (i && SMALL.has(w) ? w : w.charAt(0).toUpperCase() + w.slice(1))).join(' ');
   const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+  // Abilities with a row of their own: cast without a press they are free casts, everything else that deals damage is a hit.
+  // Stormstrike, Windstrike, Lava Lash, Lightning Bolt, Chain Lightning, Tempest, Crash Lightning, Sundering, Doom Winds,
+  // Ascendance, Primordial Storm, Elemental Blast, Voltaic Blaze.
+  const CASTS = new Set([17364, 115356, 60103, 188196, 188443, 452201, 187874, 197214, 384352, 114051, 1218090, 117014, 470057]);
+  // simc names a free cast after what sent it. A Lava Lash that was not pressed is the Primal Catalyst echo.
+  const SENT = [[/_ti$/, "Thorim's Invocation"], [/_(arc_discharge|ad)$/, 'Arc Discharge'], [/_ps$/, 'Primordial Storm'], [/_asc$/, 'Ascendance'],
+    [/_dre$/, 'Deeply Rooted Elements'], [/^lava_lash$/, 'Primal Catalyst']];
+  const sentBy = (act) => (SENT.find(([re]) => re.test(act)) || ['', ''])[1];
+  // Casts whose damage is logged under other names.
+  const PART_OF = { voltaic_blaze_damage: ['voltaic_blaze'], ascendance_damage: ['ascendance', 'ascendance_dre'],
+    primordial_fire: ['primordial_storm'], primordial_frost: ['primordial_storm'], primordial_lightning: ['primordial_storm'] };
+  for (const s of ['stormstrike', 'windstrike']) for (const h of ['mh', 'offhand']) { PART_OF[s + '_' + h] = [s]; PART_OF[s + '_' + h + '_ad'] = [s + '_arc_discharge']; }
+  // Hit rows: [action, name ('' = the spell's own), icon's spell (0 = its own), a key proc]. The rest get a row per spell.
+  const HITS = [[/^stormflurry$/, 'Stormflurry', 344357, 1], [/^chain_lightning_.*rtl/, 'Ride the Lightning', 289874, 1], [/^crash_lightning_proc$/, 'Crash Lightning proc', 187874, 1],
+    [/^crash_lightning_unleashed$/, '', 187874, 1], [/^stormblast_/, 'Stormblast', 319930, 1], [/^doom_winds_damage$/, 'Doom Winds hit', 384352, 1],
+    [/^fire_nova/, '', 1260666, 1], [/^lightning_rod$/, '', 0, 1], [/^void_flames$/, '', 0, 1], [/^surging_bolt$/, '', 0, 1], [/^sundering_splitstream$/, 'Splitstream', 445035, 1],
+    [/^tremor/, 'Tremor', 455622, 1], [/^searing_volley$/, '', 0, 1], [/^searing_bolt$/, '', 0, 1],
+    [/^(main_hand|off_?hand)$/, 'Auto attacks', 6603, 0], [/^windlash/, 'Windlash', 114089, 0], [/^flametongue_attack/, 'Flametongue Attack', 0, 0], [/^venomfang/, 'Venomfang', 1306635, 0],
+    [/^rune_of_unleashed_fire/, 'Rune of Unleashed Fire', 1286970, 0]];
 
   // log: simc's text log of one iteration; json: that run's json2; actor: the player's name in simc.
   function parseTimeline(log, json, actor) {
     const p = (json.sim.players || []).find((x) => x.name === actor) || json.sim.players[0];
     const cd = p.collected_data;
     const len = cd.fight_length.mean;
-    const me = new RegExp('^(\\d+\\.\\d+) Player \'' + esc(p.name) + '\' (performs Action|gains Buff|decrements Buff|loses Buff|summons|dismisses) (.*)$');
+    const me = new RegExp('^(\\d+\\.\\d+) Player \'' + esc(p.name) + '\' (performs Action|schedules execute for Action|schedules travel|gains Buff|decrements Buff|loses Buff|summons|dismisses) (.*)$');
     const steps = new Map(), ids = new Map(), drops = new Map();
     // What took stacks away is the last action the player performed in that same millisecond (none: they ran out).
     // A drop is [time, from, to, action, action id, back]: back counts stacks gained again in that same millisecond
@@ -27,12 +48,67 @@
       s.push([t, n]);
     };
     const pets = new Map();
+    // Whose hits count: the player, and each pet by the name simc gives it.
+    const who = new Map([[p.name, '']]);
+    for (const k of Object.keys(p.stats_pets || {})) who.set(p.name + '_' + k, k);
+    const HIT = /^(\d+\.\d+) Player '([^']+)' Action '([^']+)' \((\d+)\) (?:hits|ticks \(\d+ of \d+\) on) Enemy '[^']*' for (\d+(?:\.\d+)?) [\w ]*damage \((\w+)\)/;
+    const pressed = new Map();
+    for (const e of cd.action_sequence || []) if (e.name && e.name !== 'auto_attack') { if (!pressed.has(e.name)) pressed.set(e.name, []); pressed.get(e.name).push({ d: [0, 0, 0] }); }
+    const perName = new Map([...pressed].map(([k, l]) => [k, l.slice()]));
+    // set: names with an execute on its way (a press); cur: the latest cast of each name, which its hits belong to.
+    const set = new Set(), cur = new Map(), free = [], hitRows = new Map();
+    let castNo = 0;
+    // Hits still on their way (a Windstrike lands 0.1 s after the press): each belongs to the cast that sent it.
+    const flying = new Map();
+    const latest = (name) => { let own = null; for (const k of PART_OF[name] || [name]) { const c = cur.get(k); if (c && (!own || c.no > own.no)) own = c; } return own; };
+    const cast = (t, name, id) => {
+      const wasPress = set.delete(name) && perName.get(name).length > 0;
+      let c = null;
+      if (wasPress) c = perName.get(name).shift();
+      else if (CASTS.has(id)) { c = { t, k: name, id, d: [0, 0, 0] }; free.push(c); }
+      if (c) { c.no = ++castNo; c.at = t; c.landed = false; cur.set(name, c); }
+    };
+    const add = (d, dmg, crit) => { d[0] += dmg; d[1]++; if (crit) d[2]++; };
+    // The moment t in the row an action's hits go to.
+    const rowOf = (name, id, pet, t) => {
+      const def = HITS.find(([re]) => re.test(name)), wolf = /wolf$/.test(pet) && id <= 2;
+      const k = def ? String(def[0]) : wolf ? 'wolf' : id > 2 ? 'id:' + id : pet + ':' + name;
+      if (!hitRows.has(k)) hitRows.set(k, { act: name, id, pet, name: def ? def[1] : wolf ? 'Feral Spirit' : '', icon: (def && def[2]) || (wolf ? 469314 : id), key: !!(def && def[3]), ev: [] });
+      const ev = hitRows.get(k).ev;
+      if (!ev.length || ev[ev.length - 1].t !== t) ev.push({ t, d: [0, 0, 0] });
+      return ev[ev.length - 1];
+    };
+    const hit = (t, name, id, pet, dmg, crit) => {
+      // The strike itself lands for nothing, its two weapon hits follow. One that lands without its own cast is a Stormflurry repeat.
+      if (!pet && (name === 'stormstrike' || name === 'windstrike')) {
+        const c = cur.get(name);
+        if (c && !c.landed && c.at === t) c.landed = true;
+        else cur.set(name, { d: rowOf('stormflurry', 344357, '', t).d, landed: true, no: ++castNo });
+        return;
+      }
+      if (!(dmg > 0)) return;
+      const air = (!pet && flying.get(name)) || [];
+      while (air.length && air[0].land < t - 0.0015) air.shift();
+      const own = pet || name === 'flame_shock' ? null : air.length ? air.shift().own : latest(name);
+      add(own ? own.d : rowOf(name, id, pet, t).d, dmg, crit);
+    };
     for (const line of log.split('\n')) {
+      if (line.includes("' Action '")) {
+        const h = HIT.exec(line);
+        if (h && who.has(h[2])) hit(+h[1], h[3], +h[4], who.get(h[2]), +h[5], /crit/.test(h[6]));
+        continue;
+      }
       const m = me.exec(line);
       if (!m) continue;
       const t = +m[1], verb = m[2], rest = m[3];
       let g;
-      if (verb === 'performs Action' && (g = /^'([^']+)' \((\d+)\)/.exec(rest))) { last = { t, name: g[1], id: +g[2] }; acts++; }
+      if (verb === 'performs Action' && (g = /^'([^']+)' \((\d+)\)/.exec(rest))) { last = { t, name: g[1], id: +g[2] }; acts++; cast(t, g[1], +g[2]); }
+      else if (verb === 'schedules travel') {
+        if (!(g = /^\((\d+\.\d+)\) for Action '([^']+)'/.exec(rest)) || !latest(g[2])) continue;
+        if (!flying.has(g[2])) flying.set(g[2], []);
+        flying.get(g[2]).push({ land: t + +g[1], own: latest(g[2]) });
+      }
+      else if (verb === 'schedules execute for Action') { if ((g = /^'([^']+)'/.exec(rest)) && pressed.has(g[1])) set.add(g[1]); }
       else if (verb === 'gains Buff' && (g = /^'([^']+)' \((\d+)\) \(stacks=(\d+)\)/.exec(rest))) { ids.set(g[1], +g[2]); step(g[1], t, +g[3]); }
       else if (verb === 'decrements Buff' && (g = /^'([^']+)' \(\d+\) by \d+ to (\d+) stacks/.exec(rest))) step(g[1], t, +g[2]);
       else if (verb === 'loses Buff' && (g = /^'([^']+)'/.exec(rest))) step(g[1], t, 0);
@@ -59,7 +135,7 @@
     // Buffs that share a spell (a potion's two halves) and spans are one row.
     const seen = new Map();
     const rows = buffs.filter((b) => { const key = b.id + ':' + JSON.stringify(b.spans); if (b.id && seen.has(key)) return false; seen.set(key, 1); return true; });
-    const abilities = [], byName = new Map(), casts = [], waits = [];
+    const abilities = [], byName = new Map(), casts = [], waits = [], nth = new Map();
     for (const e of cd.action_sequence || []) {
       if (e.wait !== undefined) { waits.push([e.time, e.wait]); continue; }
       if (e.name === 'auto_attack') continue;
@@ -67,9 +143,10 @@
       const a = byName.get(e.name);
       abilities[a].n++;
       const mw = (e.buffs || []).find((b) => b.name === 'maelstrom_weapon');
-      casts.push({ t: e.time, a, mw: mw ? mw.stacks : 0, up: (e.buffs || []).map((b) => [b.name, b.stacks]) });
+      nth.set(e.name, (nth.get(e.name) || 0) + 1);
+      casts.push({ t: e.time, a, mw: mw ? mw.stacks : 0, up: (e.buffs || []).map((b) => [b.name, b.stacks]), d: pressed.get(e.name)[nth.get(e.name) - 1].d });
     }
-    return { actor: p.name, len, dps: cd.dps.mean, casts, abilities, buffs: rows, waits };
+    return { actor: p.name, len, dps: cd.dps.mean, casts, abilities, buffs: rows, waits, free, hits: [...hitRows.values()] };
   }
 
   // Spell names by id from that run's json2: buffs, every stats row and its children, and the presses.
@@ -128,6 +205,19 @@
     const order = ab.slice().sort((a, b) => b.n - a.n || a.first - b.first);
     const pos = new Map(order.map((a, j) => [a.i, j]));
     const mw = tl.buffs.find((b) => b.k === 'maelstrom_weapon');
+    const dmgOf = (d) => [Math.round(d[0]), d[1], d[2]];
+    // Free casts by ability: [name, icon, row of the pressed ability or -1, [[time, sent by, damage]]].
+    const freeRows = new Map();
+    for (const f of tl.free) {
+      if (!freeRows.has(f.id)) {
+        const i = tl.abilities.findIndex((a) => a.id === f.id);
+        freeRows.set(f.id, [i < 0 ? names[f.id] || pretty(f.k) : order[pos.get(i)].name, iconOf(f.id), i < 0 ? -1 : pos.get(i), []]);
+      }
+      freeRows.get(f.id)[3].push([r3(f.t), sentBy(f.k), dmgOf(f.d)]);
+    }
+    // Hit rows, key procs first, the most damage on top: [name, icon, kind, hits, share of the damage, [[time, damage]]].
+    const sum = (h, i) => h.ev.reduce((a, e) => a + e.d[i], 0);
+    const hitList = tl.hits.map((h) => ({ h, dmg: sum(h, 0) })).sort((a, b) => b.h.key - a.h.key || b.dmg - a.dmg);
     return {
       len: tl.len, dps: Math.round(tl.dps),
       ab: order.map((a) => [a.name, a.icon, a.n]),
@@ -135,8 +225,11 @@
       c: tl.casts.map((c) => {
         const ups = new Map();
         for (const [k, n] of c.up) { const i = idx.get(keyOf(k)); if (i !== undefined) ups.set(i, Math.max(ups.get(i) || 0, n)); }
-        return [r3(c.t), pos.get(c.a), c.mw, [...ups].sort((a, b) => a[0] - b[0])];
+        return [r3(c.t), pos.get(c.a), c.mw, [...ups].sort((a, b) => a[0] - b[0]), dmgOf(c.d)];
       }),
+      f: [...freeRows.values()].sort((a, b) => b[3].length - a[3].length),
+      h: hitList.map(({ h, dmg }) => [h.name || names[h.id] || pretty(h.act), iconOf(h.icon), h.pet ? 'pet' : h.key ? 'proc' : 'other', sum(h, 1), Math.round(1000 * dmg / (tl.dps * tl.len)) / 10, h.ev.map((e) => [r3(e.t), dmgOf(e.d)])]),
+      nh: hitList.filter(({ h }) => h.key).length,
       // Maelstrom Weapon spends: [time, from, to, spender, spender icon, stacks back in the same moment]. The spender is
       // the action simc performed in that millisecond, named only when it is a Maelstrom Weapon spender.
       mwSp: mw ? mw.drops.map(([t, from, to, act, id, back]) => [r3(t), from, to, MW_SPENDERS.has(id) ? (names[id] || pretty(act)) + (/_ti$/.test(act) ? " (Thorim's Invocation)" : '') : '', MW_SPENDERS.has(id) ? iconOf(id) : '', back]) : [],
@@ -190,6 +283,7 @@
 <span style="color: #A9B8CD; font-size: 14px">{{t.info}}</span>
 <span style="flex: 1"></span>
 <div style="display: flex; gap: 4px; align-items: center"><span style="color: #7B8CA5; font-size: 13px; margin-right: 4px">View</span><sc-for list="{{t.viewSeg}}" as="s"><button style="{{s.style}}" onClick="{{s.pick}}" aria-pressed="{{s.on}}">{{s.label}}</button></sc-for></div>
+<div style="display: flex; gap: 4px; align-items: center"><sc-for list="{{t.procSeg}}" as="s"><button style="{{s.style}}" onClick="{{s.pick}}" aria-pressed="{{s.on}}">{{s.label}}</button></sc-for></div>
 <div style="display: flex; gap: 4px; align-items: center"><sc-for list="{{t.buffSeg}}" as="s"><button style="{{s.style}}" onClick="{{s.pick}}" aria-pressed="{{s.on}}">{{s.label}}</button></sc-for></div>
 </div>
 <div style="{{navRow}}">
@@ -215,11 +309,18 @@
 <div style="padding-right: var(--tl-pad, 10px); text-align: right; font-size: 12px; color: #7B8CA5">Spent</div>
 <div style="position: relative; height: 30px; overflow: hidden"><sc-for list="{{t.mwSpends}}" as="g"><span style="{{g.style}}" onMouseEnter="{{g.enter}}" onMouseLeave="{{unhover}}">{{g.label}}</span></sc-for></div>
 </div>
-<div style="${ROW}; padding: 6px 0 2px"><div style="display: flex; justify-content: space-between; padding-right: var(--tl-pad, 10px); white-space: nowrap; font-size: 12px; font-weight: 600; letter-spacing: var(--tl-caps, 0.08em); color: #7B8CA5"><span>PRESSES</span><sc-if value="{{wide}}"><span>COUNT</span></sc-if></div></div>
+<div style="${ROW}; padding: 6px 0 2px"><div style="display: flex; justify-content: space-between; padding-right: var(--tl-pad, 10px); white-space: nowrap; font-size: 12px; font-weight: 600; letter-spacing: var(--tl-caps, 0.08em); color: #7B8CA5"><span>PRESSES</span><sc-if value="{{wide}}"><span style="display: flex; gap: 8px"><sc-if value="{{t.procs}}"><span style="color: #3FC9F2">FREE</span></sc-if><span>COUNT</span></span></sc-if></div><sc-if value="{{t.procs}}"><div style="display: flex; align-items: center; gap: 6px; padding-left: 6px; font-size: 12px; line-height: 14px; color: #7B8CA5; white-space: nowrap"><span style="width: 12px; height: 12px; box-sizing: border-box; border: 1px solid #3FC9F2; background: #172133"></span>Free cast</div></sc-if></div>
 <sc-for list="{{t.rows}}" as="r">
 <div style="${ROW}; align-items: center; height: 24px; border-bottom: 1px solid #141E2E">
-<div style="${LABEL}" onMouseEnter="{{r.tip}}" onMouseLeave="{{unhover}}"><sc-if value="{{r.icon}}"><img src="{{r.icon}}" alt="" draggable="false" style="width: 20px; height: 20px; border: 1px solid #2D3D5C; flex: none"></sc-if><sc-if value="{{r.noIcon}}"><span style="width: 20px; height: 20px; border: 1px solid #2D3D5C; background: #172133; flex: none; box-sizing: border-box"></span></sc-if><sc-if value="{{wide}}"><span style="flex: 1; min-width: 0; white-space: nowrap; font-size: 14px">{{r.name}}</span></sc-if><span style="font-size: 13px; color: #7B8CA5; font-variant-numeric: tabular-nums">{{r.n}}</span></div>
+<div style="${LABEL}" onMouseEnter="{{r.tip}}" onMouseLeave="{{unhover}}"><sc-if value="{{r.icon}}"><img src="{{r.icon}}" alt="" draggable="false" style="width: 20px; height: 20px; border: 1px solid #2D3D5C; flex: none"></sc-if><sc-if value="{{r.noIcon}}"><span style="width: 20px; height: 20px; border: 1px solid #2D3D5C; background: #172133; flex: none; box-sizing: border-box"></span></sc-if><sc-if value="{{wide}}"><span style="flex: 1; min-width: 0; white-space: nowrap; font-size: 14px">{{r.name}}</span></sc-if><span style="{{t.nBox}}"><sc-if value="{{r.free}}"><span style="color: #3FC9F2">{{r.free}}</span></sc-if><span style="{{t.nStyle}}">{{r.n}}</span></span></div>
 <div style="position: relative; height: 24px; overflow: hidden"><sc-for list="{{r.marks}}" as="m"><sc-if value="{{m.isIcon}}"><img src="{{m.icon}}" alt="" draggable="false" style="{{m.style}}" onMouseEnter="{{m.enter}}" onMouseLeave="{{unhover}}"></sc-if><sc-if value="{{m.isTick}}"><span style="{{m.style}}" onMouseEnter="{{m.enter}}" onMouseLeave="{{unhover}}"></span></sc-if></sc-for></div>
+</div>
+</sc-for>
+<sc-if value="{{t.hasHits}}"><div style="${ROW}; padding: 8px 0 2px"><div style="display: flex; justify-content: space-between; padding-right: var(--tl-pad, 10px); white-space: nowrap; font-size: 12px; font-weight: 600; letter-spacing: var(--tl-caps, 0.08em); color: #7B8CA5"><span>PROCS</span><sc-if value="{{wide}}"><span>HITS</span></sc-if></div></div></sc-if>
+<sc-for list="{{t.hits}}" as="h">
+<div style="${ROW}; align-items: center; height: 18px">
+<div style="${LABEL}" onMouseEnter="{{h.tip}}" onMouseLeave="{{unhover}}"><sc-if value="{{h.icon}}"><img src="{{h.icon}}" alt="" draggable="false" style="width: 16px; height: 16px; flex: none"></sc-if><sc-if value="{{h.noIcon}}"><span style="width: 16px; height: 16px; border: 1px solid #2D3D5C; background: #172133; flex: none; box-sizing: border-box"></span></sc-if><sc-if value="{{wide}}"><span style="flex: 1; min-width: 0; white-space: nowrap; font-size: 13px">{{h.name}}</span></sc-if><span style="${VAL_DIM}">{{h.n}}</span></div>
+<div style="position: relative; height: 18px; overflow: hidden"><sc-for list="{{h.marks}}" as="g"><span style="{{g.style}}" onMouseEnter="{{g.enter}}" onMouseLeave="{{unhover}}"></span></sc-for></div>
 </div>
 </sc-for>
 <div style="${ROW}; padding: 8px 0 2px"><div style="display: flex; justify-content: space-between; padding-right: var(--tl-pad, 10px); white-space: nowrap; font-size: 12px; font-weight: 600; letter-spacing: var(--tl-caps, 0.08em); color: #7B8CA5"><span>BUFFS</span><sc-if value="{{wide}}"><span>UPTIME</span></sc-if></div></div>
@@ -241,7 +342,7 @@ ${BLOCK}
 <sc-if value="{{tip.show}}"><div style="{{tip.style}}"><div style="display: flex; align-items: center; gap: 8px"><sc-if value="{{tip.icon}}"><img src="{{tip.icon}}" alt="" style="width: 22px; height: 22px; border: 1px solid #2D3D5C"></sc-if><span style="color: #E6EDF8; font-weight: 600">{{tip.title}}</span></div><div style="color: #7FC4F5; font-size: 13px">{{tip.sub}}</div><sc-for list="{{tip.lines}}" as="l"><div style="color: #C9D4E5; font-size: 13px">{{l.text}}</div></sc-for></div></sc-if>`;
 
   class TimelineView extends root.DCLogic {
-    constructor() { super(); this.state = { span: null, v0: 0, allBuffs: false, tip: null, actor: null }; this.chartPx = 900; this.small = false; }
+    constructor() { super(); this.state = { span: null, v0: 0, procs: 1, allBuffs: false, tip: null, actor: null }; this.chartPx = 900; this.small = false; }
     // Until a view is picked: 30 s, and 15 s on a phone, where 30 s has no room for the icons.
     span() { return this.state.span === null ? (this.small ? 15 : 30) : this.state.span; }
     tipAt(ev, t) {
@@ -292,6 +393,7 @@ ${BLOCK}
       return {
         ticks, range: mmss(v0) + ' to ' + mmss(v1),
         viewSeg: [['all', 'Whole fight'], [60, '1 min'], [30, '30 s'], [15, '15 s']].map(([id, label]) => ({ label, on: on === id, style: on === id ? SEG_ON : SEG_OFF, pick: () => pick(id) })),
+        procSeg: [[0, 'Presses only'], [1, 'Key procs'], [2, 'All procs']].map(([id, label]) => ({ label, on: this.state.procs === id, style: this.state.procs === id ? SEG_ON : SEG_OFF, pick: () => this.setState({ procs: id, tip: null }) })),
         buffSeg: [[false, 'Key buffs'], [true, 'All buffs']].map(([id, label]) => ({ label, on: this.state.allBuffs === id, style: this.state.allBuffs === id ? SEG_ON : SEG_OFF, pick: () => this.setState({ allBuffs: id, tip: null }) })),
         panPrev: () => { this.halt(); this.setState({ v0: clamp(v0 - span / 2) }); }, panNext: () => { this.halt(); this.setState({ v0: clamp(v0 + span / 2) }); },
         ovWin: 'position: absolute; top: -1px; bottom: -1px; left: ' + (v0 / len * 100) + '%; width: ' + (span / len * 100) + '%; border: 1px solid #3FC9F2; background: rgba(63, 201, 242, 0.12); box-sizing: border-box; pointer-events: none',
@@ -336,15 +438,43 @@ ${BLOCK}
         swStop: () => { this.swipe = null; },
       };
     }
+    hitText([dmg, n, crits]) {
+      if (!n) return [];
+      return [{ text: n === 1 ? 'Hit for ' + fmt(dmg) + (crits ? ' (crit)' : '') : n + ' hits for ' + fmt(dmg) + (crits ? ', ' + crits + (crits === 1 ? ' crit' : ' crits') : '') }];
+    }
+    freeTip(run, row, k) {
+      const [t, by, d] = row[3][k], sp = run.mwSp.find((x) => x[0] === t && x[3]);
+      const lines = by ? [{ text: 'From ' + by }] : [];
+      // Its own spend is said plainly; on a strike the line names the bolt the strike sent.
+      if (sp) lines.push({ text: (sp[3].startsWith(row[0]) ? 'Spent ' + (sp[1] - sp[2]) + ' Maelstrom Weapon' : sp[3] + ' spent ' + (sp[1] - sp[2])) + (sp[5] ? ', ' + sp[5] + ' came back' : '') });
+      return { icon: row[1], title: row[0] + ' (free)', sub: mmss(t, true) + ' · free cast ' + (k + 1) + ' of ' + row[3].length, lines: lines.concat(this.hitText(d)) };
+    }
+    // One mark per moment a proc lands; marks that would touch become one block that says how many hits it holds.
+    hitRows(run, w, rows) {
+      const { span, v0, v1 } = w, px1 = this.chartPx / span;
+      return rows.map(([name, icon, grp, n, share, ev]) => {
+        const blocks = [];
+        for (const [t, d] of ev) {
+          if (t < v0 - 0.5 || t > v1 + 0.5) continue;
+          const b = blocks[blocks.length - 1];
+          if (b && (t - b.t1) * px1 < 3) { b.t1 = t; b.d = b.d.map((x, i) => x + d[i]); } else blocks.push({ t0: t, t1: t, d });
+        }
+        const of = share + '% of the damage this fight';
+        return { name, icon, noIcon: !icon, n: this.small && n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(n),
+          marks: blocks.map((b) => ({ style: 'position: absolute; left: calc(' + ((b.t0 - v0) / span * 100) + '% - 2px); width: ' + (6 + (b.t1 - b.t0) * px1) + 'px; box-sizing: border-box; padding: 0 2px; background: ' + COL[grp] + ' content-box; bottom: 4px; height: 10px',
+            enter: (ev2) => this.tipAt(ev2, { icon, title: name, sub: mmss(b.t0, true) + (b.t1 - b.t0 >= 0.05 ? ' to ' + mmss(b.t1, true) : ''), lines: this.hitText(b.d).concat({ text: of }) }) })),
+          tip: this.small ? (ev2) => this.tipAt(ev2, { icon, title: name, sub: n + (n === 1 ? ' hit' : ' hits') + ' this fight', lines: [{ text: of }] }) : null };
+      });
+    }
     pressTip(run, ci) {
-      const [t, a, mw, ups] = run.c[ci], ab = run.ab[a];
+      const [t, a, mw, ups, d] = run.c[ci], ab = run.ab[a];
       let k = 0;
       for (let i = 0; i <= ci; i++) if (run.c[i][1] === a) k++;
       const keys = ups.filter(([ri]) => ri < run.nk).map(([ri, n]) => run.b[ri][0] + (run.b[ri][5] > 1 ? ' ' + n : ''));
       const sp = run.mwSp.find((x) => x[0] === t && x[3]);
       const lines = [{ text: 'Maelstrom Weapon at the press: ' + mw }];
       if (sp) lines.push({ text: sp[3] + ' spent ' + (sp[1] - sp[2]) + (sp[5] ? ', ' + sp[5] + ' came back' : '') });
-      lines.push({ text: keys.length ? 'Up: ' + keys.join(', ') : 'No key buff up' });
+      lines.push(...this.hitText(d), { text: keys.length ? 'Up: ' + keys.join(', ') : 'No key buff up' });
       return { icon: ab[1], title: ab[0], sub: mmss(t, true) + ' · press ' + k + ' of ' + ab[2], lines };
     }
     // One piece per stretch of constant stacks, its count printed in it when it fits, brighter for more stacks.
@@ -394,12 +524,12 @@ ${BLOCK}
         mwCells: this.stackPieces(run.mw, run.len, w, COL.mw, 10, 40, 'Maelstrom Weapon', mwIcon, '', true),
         // Faint guides at the 10 and 5 stack heights.
         mwRowBox: 'position: relative; height: 40px; overflow: hidden; background: linear-gradient(#2D3D5C, #2D3D5C) 0 ' + (38 - tallH(10, 10, 40)) + 'px / 100% 1px no-repeat, linear-gradient(#223049, #223049) 0 ' + (38 - tallH(5, 10, 40)) + 'px / 100% 1px no-repeat',
-        // Spend labels take the upper line unless the one before would touch them, then the lower line.
+        // Spend labels take the upper line unless the one before would touch them, then the lower line; with neither quite free, the freer one.
         // On a phone the lines are dealt out over the whole fight, so a label keeps its line while the chart is pulled.
         mwSpends: run.mwSp.filter((sp) => this.small || inView(sp[0])).map(([st, from, to, by, icon, back]) => {
           const x = (st - v0) / span * 100, text = '−' + (from - to), half = (text.length * 7 + 2) / 2, xp = (st - v0) * px1;
           let lane = 0, label = span <= 60 && (!this.small || (px1 >= ICON_PX && Math.min(ends[0], ends[1]) + 1 <= xp - half));
-          if (label) { lane = ends[0] + 3 <= xp - half ? 0 : ends[1] + 3 <= xp - half ? 1 : 0; ends[lane] = xp + half; }
+          if (label) { lane = ends[0] + 3 <= xp - half ? 0 : ends[1] + 3 <= xp - half ? 1 : ends[0] <= ends[1] ? 0 : 1; ends[lane] = xp + half; }
           return { st, label: label ? text : '',
             style: label ? 'position: absolute; left: ' + x + '%; top: ' + (lane * 14) + 'px; transform: translateX(-50%); font-size: 11px; font-weight: 600; color: #F2A65A; white-space: nowrap; line-height: 16px; cursor: default; font-variant-numeric: tabular-nums'
               : 'position: absolute; left: ' + x + '%; top: 3px; width: 2px; height: 10px; background: #F2A65A',
@@ -408,8 +538,27 @@ ${BLOCK}
         }).filter((g) => inView(g.st)),
       });
       t.buffSeg[1].label = 'All buffs (' + run.b.length + ')';
+      t.procSeg[2].label = 'All procs (' + run.h.length + ')';
+      t.procs = this.state.procs > 0;
+      t.hits = t.procs ? this.hitRows(run, w, this.state.procs === 2 ? run.h : run.h.slice(0, run.nh)) : [];
+      t.hasHits = t.hits.length > 0;
+      // Presses keep their column; the free casts stand before it, on a phone above it.
+      t.nBox = this.small ? 'display: flex; flex-direction: column; align-items: flex-end; font-size: ' + (t.procs ? '11px; line-height: 11px' : '13px') + '; color: #7B8CA5; font-variant-numeric: tabular-nums' : 'display: flex; font-size: 13px; color: #7B8CA5; font-variant-numeric: tabular-nums';
+      t.nStyle = this.small ? '' : 'min-width: ' + (t.procs ? 50 : 0) + 'px; text-align: right';
       const iconMode = span <= 60 && (!this.small || px1 >= ICON_PX), size = this.small ? (px1 >= 22 ? 20 : 16) : span <= 30 ? 20 : 14;
       if (this.small) t.mwTip = (ev) => this.tipAt(ev, { icon: mwIcon, title: 'Maelstrom Weapon', sub: 'Stacks over the fight', lines: [] });
+      const freeSize = size - 4;
+      const freeMarks = (fr) => fr[3].flatMap(([ft], k) => {
+        if (ft < v0 - 2 || ft > v1 + 2) return [];
+        const x = (ft - v0) / span * 100, enter = (ev) => this.tipAt(ev, this.freeTip(run, fr, k));
+        return [iconMode && fr[1]
+          ? { isIcon: true, isTick: false, icon: fr[1], enter, style: 'position: absolute; left: calc(' + x + '% - ' + freeSize / 2 + 'px); top: ' + (24 - freeSize) / 2 + 'px; width: ' + freeSize + 'px; height: ' + freeSize + 'px; border: 1px solid #3FC9F2; box-sizing: border-box' }
+          : { isIcon: false, isTick: true, enter, style: 'position: absolute; left: ' + x + '%; top: 11px; width: 2px; height: 8px; background: #3FC9F2' }];
+      });
+      const row = (name, icon, n, marks, fr) => {
+        const f = fr ? fr[3].length : 0, sub = [n || !f ? n + (n === 1 ? ' press' : ' presses') : '', f ? f + (f === 1 ? ' free cast' : ' free casts') : ''].filter(Boolean).join(', ');
+        return { name, icon, noIcon: !icon, n: n || !f ? String(n) : this.small ? '' : '0', free: f ? String(f) : '', marks, tip: this.small ? (ev) => this.tipAt(ev, { icon, title: name, sub: sub + ' this fight', lines: [] }) : null };
+      };
       t.rows = run.ab.map(([name, icon, n], ai) => {
         const marks = [];
         run.c.forEach((c, ci) => {
@@ -419,8 +568,10 @@ ${BLOCK}
             ? { isIcon: true, isTick: false, icon, style: 'position: absolute; left: calc(' + x + '% - ' + size / 2 + 'px); top: ' + (24 - size) / 2 + 'px; width: ' + size + 'px; height: ' + size + 'px; border: 1px solid #0C1320; box-sizing: border-box', enter: (ev) => this.tipAt(ev, this.pressTip(run, ci)) }
             : { isIcon: false, isTick: true, style: 'position: absolute; left: ' + x + '%; top: 5px; width: 2px; height: 14px; background: #7FB1F5', enter: (ev) => this.tipAt(ev, this.pressTip(run, ci)) });
         });
-        return { name, icon, noIcon: !icon, n: String(n), marks, tip: this.small ? (ev) => this.tipAt(ev, { icon, title: name, sub: n + (n === 1 ? ' press' : ' presses') + ' this fight', lines: [] }) : null };
+        const fr = t.procs && run.f.find((x) => x[2] === ai);
+        return row(name, icon, n, fr ? marks.concat(freeMarks(fr)) : marks, fr);
       });
+      if (t.procs) for (const fr of run.f) if (fr[2] < 0) t.rows.push(row(fr[0], fr[1], 0, freeMarks(fr), fr));
       return t;
     }
     renderVals() {

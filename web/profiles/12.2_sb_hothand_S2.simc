@@ -67,13 +67,14 @@ actions.single_sb+=/sundering,if=(talent.surging_elements.enabled|talent.feral_s
 actions.single_sb+=/doom_winds,if=raid_event.adds.in>=30|fight_remains<=10
 actions.single_sb+=/voltaic_blaze,if=set_bonus.midnight_season_2_2pc&buff.maelstrom_weapon.stack<9
 actions.single_sb+=/tempest,if=!buff.doom_winds.up&!buff.ascendance.up&buff.maelstrom_weapon.stack>=7
+actions.single_sb+=/ascendance,if=(raid_event.adds.in>=60|fight_remains<=20)&!buff.doom_winds.up
 actions.single_sb+=/crash_lightning,if=!buff.crash_lightning.up|talent.storm_unleashed.enabled
 actions.single_sb+=/voltaic_blaze,if=(buff.doom_winds.up&buff.maelstrom_weapon.stack>=10-(1+2*talent.fire_nova.enabled)&!buff.maelstrom_weapon.stack=10)&talent.thorims_invocation.enabled
 actions.single_sb+=/lava_lash,if=(!debuff.lashing_flames.up&time<5)&!(buff.arc_discharge.stack=1&buff.arc_discharge.remains>1.5)
 actions.single_sb+=/lava_lash,if=buff.arc_discharge.up
 actions.single_sb+=/windstrike,if=buff.maelstrom_weapon.stack>0&talent.thorims_invocation.enabled
-actions.single_sb+=/ascendance,if=(raid_event.adds.in>=60|fight_remains<=20)&!buff.doom_winds.up
 actions.single_sb+=/stormstrike,if=buff.doom_winds.up&talent.thorims_invocation.enabled
+actions.single_sb+=/lava_lash,if=set_bonus.midnight_season_3_4pc&(buff.arc_discharge.up|time-action.lava_lash.last_used>=3.5)
 actions.single_sb+=/crash_lightning,if=buff.doom_winds.up&talent.thorims_invocation.enabled
 actions.single_sb+=/stormstrike,if=!set_bonus.midnight_season_3_4pc
 actions.single_sb+=/tempest,if=buff.maelstrom_weapon.stack=10

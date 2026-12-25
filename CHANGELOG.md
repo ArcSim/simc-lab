@@ -1,5 +1,38 @@
 # SimC Lab changelog
 
+## Dec 25, 2026
+
+- **Season 3 gear sets:** every build has a Season 3 gear set now. The S3 4pc brings it, S2 4pc and 2+2 stay in Season 2
+  gear, and the **S3 gear / S2 gear** buttons on a build switch it.
+  - One set for every Stormbringer build and one for every Totemic build, on any number of targets.
+  - In Compare these builds have the same two buttons, so one build can stand there twice in different gear.
+  - Season 3 gear needs the 12.2 data.
+- **See the gear:** Quick, Compare and Advanced show every piece with its icon and item level. Hover a piece (tap it on a phone)
+  for its tooltip: stats, gems, enchant and what it does.
+  - Paste your own character or SimC input, any class, and you see your own gear. With several actors in it, each one shows what it
+    wears.
+  - Your character can try on the Season 3 or Season 2 set too: **Your gear / S3 gear / S2 gear**.
+- **Five new 12.2 trinkets:** Cosmic Communicator, Oblivion's Severed Claw, Extermination Authorization, Soulflayer's Relic and
+  Prism of the Endless Cosmos work in 12.2 sims.
+- **Stormbringer rotation, 1 target:** press Ascendance before Crash Lightning. With the S3 4pc, a Lava Lash goes out once 3.5
+  seconds have passed since the last one, ahead of the Stormstrikes that only fill. That is +0.4% in Season 3 gear.
+- **Timeline, free casts and procs:** the timeline now also shows what you did not press, like a log does.
+  - Free casts sit in the ability's own row with a blue outline: the Stormstrike or Windstrike your Lava Lash sends after a
+    Tempest, and the Lightning Bolts, Chain Lightnings and Tempests from Thorim's Invocation.
+  - Below the presses, each proc has a row with every hit: Ride the Lightning, Crash Lightning, Stormblast, Tremor and more.
+  - Hover or tap one to see what sent it and what it hit for. Presses show their damage too.
+  - It is on from the start. **Presses only** is the old view, **All procs** adds auto attacks, weapon and gear procs.
+- What's Fixed and PTR Changes now say that their numbers are in Season 2 gear.
+- The 12.2 builds start collapsed when you open the page. Click **12.2 BUILDS** to pick one.
+- Fixed, Season 3 2-set: Void Flames now procs like a normal proc per minute. At most 3.5 seconds count between two Lava Lashes,
+  and a long dry run raises the chance. Builds move by less than 0.4% in Season 3 gear. Its card on What's Fixed has the new rule.
+- Fixed, Fabled cloak: its Haste proc now rolls on each hit of most abilities, like in PTR logs. Before, it rolled once per cast, so
+  the buff was up about a quarter of the time instead of about 80%. It has its own card on What's Fixed.
+- Fixed on a phone: the Character panel shows every item name in full, one item per row, Compare results show the whole build name,
+  and the timeline's Spent numbers no longer overlap.
+- Fixed: tooltips of trinkets, flasks and potions no longer show one number for a value that depends on item level.
+- Fixed: the Hectic add cleave fight style stopped with an error.
+
 ## Dec 24, 2026
 
 - **Timeline on a phone:** the ability column is now just the icon and the count, so the fight gets most of the screen. Tap an

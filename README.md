@@ -25,11 +25,14 @@ any time. For official numbers use SimulationCraft or Raidbots.
   you pick is an actor. With your character pasted, each build runs on your gear (the build's talents and action list,
   the chip's set); otherwise on the build's own gear. Actors from older links keep their talent builds, picked on a
   talent tree that enforces the game's gates and point caps. Any actor can be renamed.
+- Quick Sim, Compare and Advanced show what each actor wears (icon, item level, tooltip). The builds have a Season 2 and a
+  Season 3 gear set. For a pasted input the engine itself reads the gear in a one-second run, so every actor of any class
+  shows its own pieces.
 - Copy share link stores the finished run (setup, result and the full report) and copies a short `/r/<id>` link.
   Opening it shows the same result without re-simming, and Full HTML report opens the stored report. Links last
   30 days. Where storing is not available, the link carries the setup and result in itself (`#s=`), and those links
   keep working.
-- The Timeline tab on a result shows one fight second by second (presses, Maelstrom Weapon, buffs), from one extra
+- The Timeline tab on a result shows one fight second by second (presses, free casts, procs, Maelstrom Weapon, buffs), from one extra
   `iterations=1 log=1` run per actor with the same setup after each result (and for an opened link).
 - The Rotation tab turns simc's action list for the loaded setup into a priority list with presses per 5 minutes, next
   to the full action list. Four builds have links (`#rotation-stormbringer-st`, `-stormbringer-aoe`, `-totemic-st`,
@@ -55,8 +58,10 @@ them in a `_headers` file for Cloudflare Pages. The engine is about 106 MiB, so 
 - `web/sim_worker.js`: runs the engine in a worker.
 - `web/timeline.js`: the fight timeline (reads simc's combat log; `web/data/tl_icons.json` maps its buffs to icons).
 - `web/rotation.js`: reads simc's report into the Rotation tab (`web/data/rotation.json`: presses of its four builds).
-- `web/data/`: the Enhancement talent tree, the spell-to-icon map and the tooltip text, and `fixes.json` for the What we
-  fixed tab (each fix, what it is worth and its log evidence). `web/icons/`: the icons.
+- `web/gear.js`: turns the engine's item log into the gear display. `web/data/items.json` holds item names, icons and effect
+  texts, `web/data/gear.json` the gear sets, `web/data/worn.json` what the built-in builds wear.
+- `web/data/`: the Enhancement talent tree, the spell-to-icon map and the tooltip text, and `fixes.json` for the What's
+  Fixed tab (each fix, what it is worth and its log evidence). `web/icons/`: the icons.
 - `web/profiles/`: the default characters (`MID2_*`) and the 12.2 builds (`12.2_*`).
 - `functions/`, `server/share.js`: the short share links (Cloudflare Pages Functions, stored in a KV namespace bound
   as `SHARES`, see `wrangler.jsonc`). Stored reports are served with a locked-down Content-Security-Policy.
