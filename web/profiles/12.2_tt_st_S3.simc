@@ -1,4 +1,6 @@
 # 12.2 Enhancement Totemic, single-target build with Ascendance and 1 point in Storm Unleashed (Dec 22, 2026).
+# Berserking: with the S3 4pc it waits for Ascendance on one target (+0.1% in Season 3 gear, 0 without it; packs lose 0.1%, so there it stays free). Other racials: Ascendance or Doom Winds.
+# Rotation Dec 26: at high Maelstrom Weapon a thrown or cast bolt goes before Lava Lash (single target +0.5%; AoE only once Surging Totem is gone, +1.7% at 6 and 10 targets), and one target opens Crash Lightning, Flame Shock, Surging Totem.
 # Engine: ArcSim/simc branch arc-dw-rise at b64d33e7e or newer (PTR 12.2.0.71601 data).
 # Totems hit about 25% harder from engine b64d33e7e on (the spec's guardian damage bonus reached only Surging Bolt before). On it, Patchwerk 5 min, tt_st_S3 / tt_aoe_S3: 1t 266,418 / 244,139,
 # 2t 395,946 / 387,012, 3t 534,039 / 534,601, 4t 647,118 / 687,290, 6t 842,966 / 934,268. Talents and rotation searched again on it (Dec 23): nothing better. The gains below are from before.
@@ -95,14 +97,17 @@ actions.single_sb+=/lightning_bolt,if=buff.maelstrom_weapon.stack>=8
 actions.single_sb+=/crash_lightning
 actions.single_sb+=/lightning_bolt,if=buff.maelstrom_weapon.stack>=5
 actions.single_sb+=/flame_shock
-actions.single_totemic=surging_totem,if=raid_event.adds.in>=30|fight_remains<=30
-actions.single_totemic+=/crash_lightning,if=action.voltaic_blaze.ready&!dot.flame_shock.ticking
+actions.single_totemic=crash_lightning,if=action.voltaic_blaze.ready&!dot.flame_shock.ticking
 actions.single_totemic+=/voltaic_blaze,if=!dot.flame_shock.ticking
 actions.single_totemic+=/flame_shock,if=!ticking
+actions.single_totemic+=/surging_totem,if=raid_event.adds.in>=30|fight_remains<=30
 actions.single_totemic+=/call_action_list,name=cooldowns
 actions.single_totemic+=/sundering,if=(talent.surging_elements.enabled|buff.whirling_earth.up|talent.feral_spirit.enabled)&(raid_event.adds.in>=30|fight_remains<=12)
+actions.single_totemic+=/crash_lightning,if=(buff.ascendance.up|buff.doom_winds.up)&buff.maelstrom_weapon.stack>=9
+actions.single_totemic+=/windstrike,if=buff.maelstrom_weapon.stack>=10
+actions.single_totemic+=/stormstrike,if=buff.doom_winds.up&buff.maelstrom_weapon.stack>=10
 actions.single_totemic+=/lava_lash,if=buff.whirling_fire.up|buff.hot_hand.up
-actions.single_totemic+=/primordial_storm,if=buff.maelstrom_weapon.stack>=10
+actions.single_totemic+=/primordial_storm,if=buff.maelstrom_weapon.stack>=8
 actions.single_totemic+=/voltaic_blaze,if=set_bonus.midnight_season_2_2pc&(!buff.doom_winds.up|buff.maelstrom_weapon.stack<8)
 actions.single_totemic+=/ascendance,if=ti_lightning_bolt
 actions.single_totemic+=/doom_winds,if=raid_event.adds.in>=30|fight_remains<=10
@@ -121,10 +126,12 @@ actions.single_totemic+=/flame_shock
 actions.aoe=voltaic_blaze,if=talent.surging_totem.enabled&dot.flame_shock.remains=0
 actions.aoe+=/flame_shock,if=!ticking
 actions.aoe+=/surging_totem
+actions.aoe+=/crash_lightning,if=(buff.ascendance.up|buff.doom_winds.up)&buff.maelstrom_weapon.stack>=8&!pet.surging_totem.active
 actions.aoe+=/primordial_storm,if=buff.maelstrom_weapon.stack>=10
 actions.aoe+=/ascendance,if=ti_chain_lightning
 actions.aoe+=/crash_lightning,if=talent.thorims_invocation.enabled&buff.whirling_air.up&(buff.doom_winds.up|buff.ascendance.up)
 actions.aoe+=/call_action_list,name=cooldowns
+actions.aoe+=/chain_lightning,if=!(buff.ascendance.up|buff.doom_winds.up)&buff.maelstrom_weapon.stack>=10&!pet.surging_totem.active
 actions.aoe+=/sundering,if=talent.surging_elements.enabled|buff.whirling_earth.up
 actions.aoe+=/chain_lightning,if=buff.maelstrom_weapon.stack>=8&!buff.hot_hand.up
 actions.aoe+=/lava_lash,if=buff.whirling_fire.up
@@ -160,7 +167,7 @@ actions.cooldowns+=/use_item,slot=trinket2,if=!variable.trinket2_is_weird&((buff
 actions.cooldowns+=/use_item,name=font_of_venomous_rage,if=!buff.ascendance.up&((!trinket.1.has_use_buff&!trinket.2.has_use_buff)|time>=20)
 actions.cooldowns+=/potion,if=(buff.ascendance.up|buff.doom_winds.up|pet.surging_totem.active|(fight_remains%%300<=30)|(!talent.ascendance.enabled&!talent.doom_winds.enabled&!talent.surging_totem.enabled))
 actions.cooldowns+=/blood_fury,if=(buff.ascendance.up|buff.doom_winds.up|(fight_remains%%action.blood_fury.cooldown<=action.blood_fury.duration)|(!talent.ascendance.enabled&!talent.doom_winds.enabled&!talent.surging_totem.enabled))
-actions.cooldowns+=/berserking,if=(buff.ascendance.up|buff.doom_winds.up|(fight_remains%%action.berserking.cooldown<=action.berserking.duration)|(!talent.ascendance.enabled&!talent.doom_winds.enabled&!talent.surging_totem.enabled))
+actions.cooldowns+=/berserking,if=(buff.ascendance.up|buff.doom_winds.up&(!talent.ascendance.enabled|!set_bonus.midnight_season_3_4pc|active_enemies>1)|(fight_remains%%action.berserking.cooldown<=action.berserking.duration)|(!talent.ascendance.enabled&!talent.doom_winds.enabled&!talent.surging_totem.enabled))
 actions.cooldowns+=/fireblood,if=(buff.ascendance.up|buff.doom_winds.up|(fight_remains%%action.fireblood.cooldown<=action.fireblood.duration)|(!talent.ascendance.enabled&!talent.doom_winds.enabled&!talent.surging_totem.enabled))
 actions.cooldowns+=/ancestral_call,if=(buff.ascendance.up|buff.doom_winds.up|(fight_remains%%action.ancestral_call.cooldown<=action.ancestral_call.duration)|(!talent.ascendance.enabled&!talent.doom_winds.enabled&!talent.surging_totem.enabled))
-actions.cooldowns+=/invoke_external_buff,name=power_infusion,if=((talent.deeply_rooted_elements.enabled&buff.ascendance.remains>7.5)|(!talent.deeply_rooted_elements.enabled&(buff.ascendance.up|buff.doom_winds.up))|(fight_remains%%120<=20)|(!talent.ascendance.enabled&!talent.doom_winds.enabled&!talent.surging_totem.enabled)|cooldown.ascendance.remains<gcd.max)
+actions.cooldowns+=/invoke_external_buff,name=power_infusion,if=(talent.surging_totem.enabled&cooldown.invoke_power_infusion_0.duration<115&(time<1|buff.ascendance.up|cooldown.ascendance.remains>20))|(!(talent.surging_totem.enabled&cooldown.invoke_power_infusion_0.duration<115)&((talent.deeply_rooted_elements.enabled&buff.ascendance.remains>7.5)|(!talent.deeply_rooted_elements.enabled&(buff.ascendance.up|buff.doom_winds.up))|(fight_remains%%120<=20)|(!talent.ascendance.enabled&!talent.doom_winds.enabled&!talent.surging_totem.enabled)|cooldown.ascendance.remains<gcd.max))

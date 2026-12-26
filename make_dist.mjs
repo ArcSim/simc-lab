@@ -33,7 +33,7 @@ if (!html.includes(DEV)) throw new Error('index.html: dev data-wasm/data-raw mar
 // The hosted copy loads the gzipped engine (file size caps) and names the engine commit itself. The base keeps
 // relative paths working on stored share links (/r/<id>), which the function in functions/r serves.
 if (!html.includes('<head>\n')) throw new Error('index.html: <head> line not found');
-for (const f of ['dc.js', 'board.js', 'timeline.js', 'rotation.js', 'gear.js', 'lab2.js', 'sim_worker.js']) cpSync(join(WEB, f), join(DIST, f));
+for (const f of ['dc.js', 'board.js', 'timeline.js', 'rotation.js', 'gear.js', 'newbuild.js', 'guide.js', 'guide_page.js', 'guide.html', 'lab2.js', 'sim_worker.js']) cpSync(join(WEB, f), join(DIST, f));
 for (const f of ['enh_tree.json', 'icons.json', 'tooltips.json', 'tl_icons.json', 'builds.json', 'gear.json', 'worn.json', 'items.json', 'fixes.json', 'ptr.json', 'rotation.json']) cpSync(join(WEB, 'data', f), join(DIST, 'data', f));
 cpSync(join(WEB, 'icons'), join(DIST, 'icons'), { recursive: true });
 for (const f of readdirSync(join(WEB, 'profiles'))) if (f.endsWith('.simc')) cpSync(join(WEB, 'profiles', f), join(DIST, 'profiles', f));
@@ -56,6 +56,10 @@ const page = html.replace(DEV, `data-wasm="wasm" data-simc="arc-dw-rise ${COMMIT
 const files = readdirSync(DIST, { recursive: true }).map((f) => join(DIST, f)).filter((p) => statSync(p).isFile()).sort();
 const BUILD = createHash('sha256').update(page).update(hashFiles(files)).digest('hex').slice(0, 12);
 writeFileSync(join(DIST, 'index.html'), page.replace(' data-wv="', ` data-build="${BUILD}" data-wv="`));
+// The guide is served as /guide; it asks for a reload after a deploy too.
+const guide = readFileSync(join(DIST, 'guide.html'), 'utf8');
+if (!guide.includes('<html lang="en">')) throw new Error('guide.html: <html> line not found');
+writeFileSync(join(DIST, 'guide.html'), guide.replace('<html lang="en">', `<html lang="en" data-build="${BUILD}">`));
 writeFileSync(join(DIST, 'version.json'), JSON.stringify({ build: BUILD }) + '\n');
 console.log('build', BUILD, 'engine files', WV);
 

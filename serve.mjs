@@ -1,7 +1,7 @@
 // Local-only static server for the SimC Lab dev pages. Binds 127.0.0.1.
 // Sends cross-origin isolation headers so a pthreads build can use SharedArrayBuffer.
 import { createServer } from 'node:http';
-import { createReadStream, statSync } from 'node:fs';
+import { createReadStream, existsSync, statSync } from 'node:fs';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -10,6 +10,9 @@ const HERE = resolve(fileURLToPath(new URL('.', import.meta.url)));
 const ROOT = process.argv[2] ? resolve(HERE, process.argv[2]) : HERE;
 const HOME = process.argv[2] ? '/index.html' : null;
 const PORT = Number(process.env.PORT || 8765);
+// HOST opens it to the home network (phone_server.cmd). The project folder itself is private, so that needs a deploy copy.
+const HOST = process.env.HOST || '127.0.0.1';
+if (HOST !== '127.0.0.1' && !/^dist[\w-]*$/.test(process.argv[2] || '')) throw new Error('HOST only with a deploy copy (dist...)');
 const ISOLATE = process.env.NO_ISOLATE ? false : true;
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
@@ -22,6 +25,8 @@ createServer((req, res) => {
   let rel = decodeURIComponent(url.pathname);
   if (rel === '/' && !HOME) { res.writeHead(302, { Location: '/web/' }).end(); return; }
   if (rel.endsWith('/')) rel += 'index.html';
+  // As on the hosted copy, /guide is guide.html.
+  if (!extname(rel) && existsSync(join(ROOT, rel + '.html'))) rel += '.html';
   const file = normalize(join(ROOT, rel));
   if (!file.startsWith(ROOT + sep)) { res.writeHead(403).end(); return; }
   let st;
@@ -31,4 +36,4 @@ createServer((req, res) => {
   if (ISOLATE) { headers['Cross-Origin-Opener-Policy'] = 'same-origin'; headers['Cross-Origin-Embedder-Policy'] = 'require-corp'; }
   res.writeHead(200, headers);
   createReadStream(file).pipe(res);
-}).listen(PORT, '127.0.0.1', () => console.log(`SimC Lab dev server on http://127.0.0.1:${PORT}/ (isolation ${ISOLATE ? 'on' : 'off'})`));
+}).listen(PORT, HOST, () => console.log(`SimC Lab dev server on http://${HOST}:${PORT}/ (isolation ${ISOLATE ? 'on' : 'off'})`));

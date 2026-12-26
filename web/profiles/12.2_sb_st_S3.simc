@@ -1,4 +1,7 @@
 # 12.2 Enhancement Stormbringer, single-target build, S3 4pc (Dec 23, 2026).
+# Potion: Recklessness on the pull, Liquid Luster second. The second one waits until Ascendance is 15 sec away or less. For Potion of Recklessness both times change only the line potion=liquid_luster_2 to potion=potion_of_recklessness_2.
+# Berserking: with the S3 4pc it waits for Ascendance (+0.1% in Season 3 gear, 0 without it). Other racials: Ascendance or Doom Winds.
+# Opener Dec 26: Voltaic Blaze, Ascendance, Crash Lightning, Windstrike (Hot Hand +0.26%, single target +0.04%).
 # Engine: ArcSim/simc branch arc-dw-rise at b64d33e7e or newer (PTR 12.2.0.71601 data).
 # Talents vs sb_st_S2: Chaining Storms instead of Fire Nova (loses on the S2 4pc). Hero: Supercharge. Storm Unleashed 4/4.
 # By targets, 5 min, sb_st_S3 / sb_aoe_S3: 1t 286,049 / 283,841, 2t 432,182 / 440,265, 3t 596,274 / 610,795, 4t 775,634 / 795,181, 6t 1,046,972 / 1,077,410. Use the pack build from 2 targets.
@@ -16,7 +19,7 @@ role=attack
 position=back
 talents=CcQAAAAAAAAAAAAAAAAAAAAAAMzMzwMzMzMzMMzMDAAAAAAAAwGgNzYYjsAzwQDWAYWmxMGLLzAzMbjlZmZmxwYGAgZYMzwIwMDgxA
 omnium_talents=136822:1/136823:1/136817:1/136821:1/141201:1
-potion=potion_of_recklessness_2
+potion=liquid_luster_2
 flask=flask_of_the_blood_knights_2
 food=harandar_celebration
 augmentation=void_touched
@@ -46,7 +49,7 @@ actions.precombat+=/variable,name=trinket2_is_weird,value=trinket.2.is.algethar_
 actions.precombat+=/snapshot_stats
 actions.precombat+=/use_item,name=algethar_puzzle_box
 actions.precombat+=/potion,if=!potion.liquid_luster
-actions.precombat+=/potion,pre_pot_time=12,if=potion.liquid_luster
+actions.precombat+=/potion,name=potion_of_recklessness_2,if=potion.liquid_luster
 actions=variable,name=target_nature_mod,value=(1+debuff.chaos_brand.up*debuff.chaos_brand.value)*(1+(debuff.hunters_mark.up*target.health.pct>=80)*debuff.hunters_mark.value)
 actions+=/variable,name=expected_lb_funnel,value=action.lightning_bolt.damage*(1+debuff.lightning_rod.up*variable.target_nature_mod*(1+active_dot.flame_shock)*debuff.lightning_rod.value)
 actions+=/variable,name=expected_cl_funnel,value=action.chain_lightning.damage*(1+debuff.lightning_rod.up*variable.target_nature_mod*active_enemies*debuff.lightning_rod.value)
@@ -61,7 +64,6 @@ actions.single_sb+=/lava_lash,if=buff.arc_discharge.stack=2|buff.arc_discharge.u
 actions.single_sb+=/primordial_storm,if=(buff.maelstrom_weapon.stack>=9|buff.primordial_storm.remains<=4&buff.maelstrom_weapon.stack>=5)
 actions.single_sb+=/voltaic_blaze,if=dot.flame_shock.remains=0&time<5
 actions.single_sb+=/flame_shock,if=!ticking
-actions.single_sb+=/stormstrike,if=time<1
 actions.single_sb+=/call_action_list,name=cooldowns,if=raid_event.adds.in>=60|fight_remains<=20
 actions.single_sb+=/sundering,if=(talent.surging_elements.enabled|talent.feral_spirit.enabled)&(raid_event.adds.in>=30|fight_remains<=12)
 actions.single_sb+=/doom_winds,if=raid_event.adds.in>=30|fight_remains<=10
@@ -70,7 +72,7 @@ actions.single_sb+=/tempest,if=!buff.doom_winds.up&!buff.ascendance.up&buff.mael
 actions.single_sb+=/ascendance,if=(raid_event.adds.in>=60|fight_remains<=20)&!buff.doom_winds.up
 actions.single_sb+=/crash_lightning,if=!buff.crash_lightning.up|talent.storm_unleashed.enabled
 actions.single_sb+=/voltaic_blaze,if=(buff.doom_winds.up&buff.maelstrom_weapon.stack>=10-(1+2*talent.fire_nova.enabled)&!buff.maelstrom_weapon.stack=10)&talent.thorims_invocation.enabled
-actions.single_sb+=/lava_lash,if=(!debuff.lashing_flames.up&time<5)&!(buff.arc_discharge.stack=1&buff.arc_discharge.remains>1.5)
+actions.single_sb+=/windstrike,if=time<8&buff.crash_lightning.up,line_cd=600
 actions.single_sb+=/lava_lash,if=buff.arc_discharge.up
 actions.single_sb+=/windstrike,if=buff.maelstrom_weapon.stack>0&talent.thorims_invocation.enabled
 actions.single_sb+=/stormstrike,if=buff.doom_winds.up&talent.thorims_invocation.enabled
@@ -157,9 +159,9 @@ actions.cooldowns+=/use_item,name=unyielding_netherprism,if=(talent.ascendance.e
 actions.cooldowns+=/use_item,slot=trinket1,if=!variable.trinket1_is_weird&((buff.ascendance.up|buff.doom_winds.up|pet.surging_totem.active|(fight_remains<=20)|(!talent.ascendance.enabled&!talent.doom_winds.enabled&!talent.surging_totem.enabled))|!trinket.1.has_use_buff)
 actions.cooldowns+=/use_item,slot=trinket2,if=!variable.trinket2_is_weird&((buff.ascendance.up|buff.doom_winds.up|pet.surging_totem.active|(fight_remains<=20)|(!talent.ascendance.enabled&!talent.doom_winds.enabled&!talent.surging_totem.enabled))|!trinket.2.has_use_buff)
 actions.cooldowns+=/use_item,name=font_of_venomous_rage,if=!buff.ascendance.up&((!trinket.1.has_use_buff&!trinket.2.has_use_buff)|time>=20)
-actions.cooldowns+=/potion,if=(buff.ascendance.up|buff.doom_winds.up|pet.surging_totem.active|(fight_remains%%300<=30)|(!talent.ascendance.enabled&!talent.doom_winds.enabled&!talent.surging_totem.enabled))
+actions.cooldowns+=/potion,if=(talent.ascendance.enabled&!talent.surging_totem.enabled&cooldown.ascendance.remains<=15)|((!talent.ascendance.enabled|talent.surging_totem.enabled)&(buff.ascendance.up|buff.doom_winds.up|pet.surging_totem.active))|(fight_remains%%300<=30)|(!talent.ascendance.enabled&!talent.doom_winds.enabled&!talent.surging_totem.enabled)
 actions.cooldowns+=/blood_fury,if=(buff.ascendance.up|buff.doom_winds.up|(fight_remains%%action.blood_fury.cooldown<=action.blood_fury.duration)|(!talent.ascendance.enabled&!talent.doom_winds.enabled&!talent.surging_totem.enabled))
-actions.cooldowns+=/berserking,if=(buff.ascendance.up|buff.doom_winds.up|(fight_remains%%action.berserking.cooldown<=action.berserking.duration)|(!talent.ascendance.enabled&!talent.doom_winds.enabled&!talent.surging_totem.enabled))
+actions.cooldowns+=/berserking,if=(buff.ascendance.up|buff.doom_winds.up&(!talent.ascendance.enabled|!set_bonus.midnight_season_3_4pc)|(fight_remains%%action.berserking.cooldown<=action.berserking.duration)|(!talent.ascendance.enabled&!talent.doom_winds.enabled&!talent.surging_totem.enabled))
 actions.cooldowns+=/fireblood,if=(buff.ascendance.up|buff.doom_winds.up|(fight_remains%%action.fireblood.cooldown<=action.fireblood.duration)|(!talent.ascendance.enabled&!talent.doom_winds.enabled&!talent.surging_totem.enabled))
 actions.cooldowns+=/ancestral_call,if=(buff.ascendance.up|buff.doom_winds.up|(fight_remains%%action.ancestral_call.cooldown<=action.ancestral_call.duration)|(!talent.ascendance.enabled&!talent.doom_winds.enabled&!talent.surging_totem.enabled))
 actions.cooldowns+=/invoke_external_buff,name=power_infusion,if=((talent.deeply_rooted_elements.enabled&buff.ascendance.remains>7.5)|(!talent.deeply_rooted_elements.enabled&(buff.ascendance.up|buff.doom_winds.up))|(fight_remains%%120<=20)|(!talent.ascendance.enabled&!talent.doom_winds.enabled&!talent.surging_totem.enabled)|cooldown.ascendance.remains<gcd.max)

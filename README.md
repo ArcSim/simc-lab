@@ -60,6 +60,8 @@ them in a `_headers` file for Cloudflare Pages. The engine is about 106 MiB, so 
 - `web/rotation.js`: reads simc's report into the Rotation tab (`web/data/rotation.json`: presses of its four builds).
 - `web/gear.js`: turns the engine's item log into the gear display. `web/data/items.json` holds item names, icons and effect
   texts, `web/data/gear.json` the gear sets, `web/data/worn.json` what the built-in builds wear.
+- `web/guide.html`, `web/guide_page.js`, `web/guide.js`: the Enhancement Guide, a page of its own at `/guide`.
+- `web/newbuild.js`: tells an open page that a newer build is out.
 - `web/data/`: the Enhancement talent tree, the spell-to-icon map and the tooltip text, and `fixes.json` for the What's
   Fixed tab (each fix, what it is worth and its log evidence). `web/icons/`: the icons.
 - `web/profiles/`: the default characters (`MID2_*`) and the 12.2 builds (`12.2_*`).

@@ -9,11 +9,14 @@
     crash_lightning: ['Crash Lightning', 187874, 1370984], lava_lash: ['Lava Lash', 60103, 236289], stormstrike: ['Stormstrike', 17364, 132314], windstrike: ['Windstrike', 115356, 1029585],
     ascendance: ['Ascendance', 114051, 8026696], voltaic_blaze: ['Voltaic Blaze', 470057, 4638593], surging_totem: ['Surging Totem', 444995, 5927655], sundering: ['Sundering', 197214, 524794],
     primordial_storm: ['Primordial Storm', 1218090, 643246], flame_shock: ['Flame Shock', 188389, 135813], doom_winds: ['Doom Winds', 384352, 1035054], feral_spirit: ['Feral Spirit', 469314, 237577] };
-  const BUFF = { maelstrom_weapon: ['Maelstrom', 237584], ascendance: ['Ascendance', 8026696], doom_winds: ['Doom Winds', 1035054], arc_discharge: ['Arc Discharge', 839974], hot_hand: ['Hot Hand', 135823], 
+  const BUFF = { maelstrom_weapon: ['Maelstrom Weapon', 237584], ascendance: ['Ascendance', 8026696], doom_winds: ['Doom Winds', 1035054], arc_discharge: ['Arc Discharge', 839974], hot_hand: ['Hot Hand', 135823], 
     whirling_fire: ['Whirling Fire', 4554438], whirling_air: ['Whirling Air', 4554434], whirling_earth: ['Whirling Earth', 4554437], converging_storms: ['Converging Storms', 613535] };
   // Lines of the full view that are no rotation button but have an icon in the game: [name, spell id, icon file].
-  const OTHER = { bloodlust: ['Bloodlust', 2825, 136012], auto_attack: ['Auto Attack', 6603, 135274], berserking: ['Berserking', 26297, 135727], potion: ['Potion of Recklessness', 1236994, 7548916],
+  const OTHER = { bloodlust: ['Bloodlust', 2825, 136012], auto_attack: ['Auto Attack', 6603, 135274], berserking: ['Berserking', 26297, 135727],
     windfury_weapon: ['Windfury Weapon', 33757, 462329], flametongue_weapon: ['Flametongue Weapon', 318038, 135814], lightning_shield: ['Lightning Shield', 192106, 136051], wind_shear: ['Wind Shear', 57994, 136018] };
+  // By simc name without its rank.
+  const POTION = { potion_of_recklessness: ['Potion of Recklessness', 1236994, 7548916], liquid_luster: ['Liquid Luster', 1295132, 7816859], lights_potential: ["Light's Potential", 1236616, 7548911],
+    draught_of_rampant_abandon: ['Draught of Rampant Abandon', 1236998, 7548915], potion_of_zealotry: ['Potion of Zealotry', 1238443, 7548908] };
   // Not a rotation button of its own: helpers, and what goes in the cooldown line under the opener.
   const HELPER = new Set(['variable', 'auto_attack', 'bloodlust', 'heroism', 'snapshot_stats', 'call_action_list', 'run_action_list', 'swap_action_list', 'invoke_external_buff', 'cancel_buff',
     'cancel_action', 'wait', 'pool_resource', 'windfury_weapon', 'flametongue_weapon', 'lightning_shield', 'flask', 'food', 'augmentation', 'wind_shear']);
@@ -48,6 +51,10 @@
     }
     return [...lists].map(([name, lines]) => ({ name, lines: lines.map((line) => ({ n: 0, line })) }));
   }
+  // The potion a profile names ('' when it names none), and the one a rotation line drinks: its own name= wins.
+  const bare = (s) => String(s || '').replace(/_\d$/, '');
+  const potionIn = (text) => bare((String(text || '').match(/^[ \t]*potion=(\w+)/gm) || []).map((l) => l.split('=')[1]).pop());
+  const potionOf = (line, potion) => bare((String(line).match(/,name=(\w+)/) || [])[1]) || potion || '';
   // The whole rotation with its press counts: the profile's own text where it has one, else what the report lists.
   function fullApl(text, report) {
     const own = parseProfile(text), by = new Map(report.map((l) => [l.name, l]));
@@ -92,11 +99,12 @@
   }
   const num = (v) => ({ t: 'num', v: Number(v) }), isNum = (e) => e.t === 'num';
   const ser = (e) => (e.t === 'num' ? String(e.v) : e.t === 'id' ? e.s : e.t === 'not' ? '!(' + ser(e.a) + ')' : e.t === 'and' || e.t === 'or' ? '(' + e.l.map(ser).sort().join(e.t === 'and' ? '&' : '|') + ')' : '(' + ser(e.a) + e.o + ser(e.b) + ')');
-  // ctx: talents (Set of simc names, null when unknown), sets ({ name: 0 or 1 }), targets, vars (name: expression).
+  // ctx: talents (Set of simc names, null when unknown), sets ({ name: 0 or 1 }), targets, potion (potionIn, '' when unknown), vars (name: expression).
   function known(s, ctx, act) {
     let m;
     if ((m = s.match(/^talent\.(\w+)(?:\.(enabled|rank|ok))?$/)) && ctx.talents) return num(ctx.talents.has(m[1]) ? (m[2] === 'rank' ? ctx.talents.get(m[1]) : 1) : 0);
     if ((m = s.match(/^set_bonus\.(\w+)$/)) && ctx.sets && m[1] in ctx.sets) return num(ctx.sets[m[1]]);
+    if ((m = s.match(/^potion\.(\w+)$/)) && ctx.potion) return num(ctx.potion === m[1]);
     if (s === 'active_enemies' || /^spell_targets(\.|$)/.test(s)) return num(ctx.targets);
     // One steady fight: no adds and no movement are coming.
     if (/^raid_event\.\w+\.in$/.test(s)) return num(1e9);
@@ -179,13 +187,13 @@
         const b = m[1];
         if (b === act) return neg ? say('when its buff is down') : say('while its buff is up');
         if (WINDOWS.includes(b)) return { kind: neg ? 'nowin' : 'win', list: [b], icons: neg ? [] : [b] };
-        if (b === 'maelstrom_weapon') return neg ? say('at 0 Maelstrom') : { kind: 'mw', min: 1, icons: [b] };
+        if (b === 'maelstrom_weapon') return neg ? say('at 0 Maelstrom Weapon stacks') : { kind: 'mw', min: 1, icons: [b] };
         return { kind: neg ? 'nobuff' : 'buff', list: [b], icons: neg ? [] : [b] };
       }
       if ((m = s.match(/^(?:dot|debuff)\.(\w+)\.up$/))) return say(neg ? `when ${nm(m[1])} is missing` : `while ${nm(m[1])} is on the target`);
       if ((m = s.match(/^ti_(\w+)$/))) return say(`${neg ? 'not ' : ''}after a ${nm(m[1])}`);
       if ((m = s.match(/^prev(?:_gcd\.1)?\.(\w+)$/))) return say(`${neg ? 'not ' : ''}right after ${nm(m[1])}`);
-      if ((m = s.match(/^pet\.(\w+)\.active$/))) return say(neg ? `while ${nm(m[1])} is not out` : `while ${nm(m[1])} is out`);
+      if ((m = s.match(/^pet\.(\w+)\.active$/))) return say(neg ? `once ${nm(m[1])} is gone` : `while ${nm(m[1])} is out`);
       if ((m = s.match(/^cooldown\.(\w+)\.(?:ready|up)$/))) return say(`${nm(m[1])} is ${neg ? 'not ' : ''}ready`);
       if ((m = s.match(/^set_bonus\.midnight_season_(\d)_(\d)pc$/))) return say(`${neg ? 'without' : 'with'} the Season ${m[1]} ${m[2]}-set`);
       if ((m = s.match(/^talent\.(\w+)/))) return say(`${neg ? 'without' : 'with'} the ${pretty(m[1])} talent`);
@@ -197,7 +205,7 @@
       if (x.o === '=') return { kind: 'mw', min: v, max: v, icons: ['maelstrom_weapon'] };
       if (more) return { kind: 'mw', min: x.o === '>' ? v + 1 : v, icons: ['maelstrom_weapon'] };
       if (less) return { kind: 'mw', max: x.o === '<' ? v - 1 : v, icons: ['maelstrom_weapon'] };
-      if (x.o === '!=') return v >= 10 ? { kind: 'mw', max: v - 1, icons: ['maelstrom_weapon'] } : say(`not at ${v} Maelstrom`);
+      if (x.o === '!=') return v >= 10 ? { kind: 'mw', max: v - 1, icons: ['maelstrom_weapon'] } : say(`not at ${v} Maelstrom Weapon stacks`);
     }
     if ((m = L.match(/^buff\.(\w+)\.stack$/))) {
       if (ser(x.b) === `buff.${m[1]}.max_stack`) return say(`at full ${bn(m[1])}`, m[1]);
@@ -257,7 +265,7 @@
     const win = of('win'), nowin = [...new Set(of('nowin').flatMap((p) => p.list))], buffs = of('buff'), nobuffs = [...new Set(of('nobuff').flatMap((p) => p.list))], soon = of('soon'), hold = of('hold').concat(of('notboth')), raw = of('raw');
     const next = new Set(of('say').map((p) => p.next)), say = of('say').filter((p) => !(p.wait && next.has(p.wait)));
     const head = [], tail = [];
-    if (mw.length && (min > 1 || max < 99)) head.push(min >= 10 || min === max ? `at ${min} Maelstrom` : min > 1 && max < 99 ? `at ${min} to ${max} Maelstrom` : min > 1 ? `at ${min}+ Maelstrom` : `below ${max + 1} Maelstrom`);
+    if (mw.length && (min > 1 || max < 99)) head.push((min >= 10 || min === max ? `at ${min}` : min > 1 && max < 99 ? `at ${min} to ${max}` : min > 1 ? `at ${min}+` : `below ${max + 1}`) + ' Maelstrom Weapon stacks');
     say.forEach((p) => { if (head.length && /^before it runs out$/.test(p.text)) head.push(head.pop() + ' ' + p.text); else head.push(p.text); });
     soon.forEach((p) => head.push(`when ${orList(p.list.map(nm))} is almost ready`));
     const during = win.length ? 'during ' + (win.length > 1 ? win.map((p) => names(p.list)).join(' with ') : names(win[0].list)) : '';
@@ -312,7 +320,7 @@
   };
   const tops = (e) => (e.t === 'and' ? e.l : [e]);
   const isUncond = (e) => isNum(e) && !!e.v;
-  const SMALL = 0.06, FEW = 3, HIDE = 1, SPECK = 0.5;
+  const SMALL = 0.065, FEW = 3, HIDE = 1, SPECK = 0.5;
   // ctx: { talents, sets, targets }. Returns { rows, cds, total, opener, rest }: presses in the rows, the opener and the
   // rare leftovers add up to every rotation press of the fight.
   function priority(lists, ctx) {
@@ -382,29 +390,35 @@
       const w = isUncond(r.e) ? { rule: i >= from ? FILL : READY, icons: [], raw: '' } : words(r.e, r.s[0]);
       return { spells: r.s, rule: w.rule || (w.raw ? 'When' : READY), raw: w.raw, icons: w.icons, n: r.n };
     });
-    return { rows, cds: cdText(cds, lists, cx.talents), total, opener: open.reduce((t, x) => t + x.n, 0), rest };
+    return { rows, cds: cdText(cds, lists, cx), total, opener: open.reduce((t, x) => t + x.n, 0), rest };
   }
   // The trinkets, racial and potion under the opener: which window each one waits for.
-  function cdText(cds, lists, talents) {
-    const pre = lists.find((l) => l.name === 'precombat'), before = !!pre && pre.lines.some((x) => /^potion(,|$)/.test(x.line)), groups = new Map();
+  function cdText(cds, lists, cx) {
+    const talents = cx.talents, pre = lists.find((l) => l.name === 'precombat'), first = pre && pre.lines.find((x) => { const p = lineOf(x.line), e = p.act === 'potion' && (p.cond ? fold(parseExpr(p.cond), cx, p.act) : num(1)); return e && !(isNum(e) && !e.v); });
+    const before = !!first, one = first ? potionOf(first.line, cx.potion) : '', groups = new Map(), called = (k) => (POTION[k] || [pretty(k)])[0];
     const ups = (e, out) => { if (e.t === 'and' || e.t === 'or') e.l.forEach((x) => ups(x, out)); else if (e.t === 'id') { const m = e.s.match(/^(?:buff\.(\w+)\.up|pet\.(surging_totem)\.active)$/); if (m) out.add(m[1] || m[2]); } return out; };
     const order = { trinket: 0, racial: 1, potion: 2 };
-    const list = cds.filter((x) => x.n >= SPECK && x.list !== 'precombat').map((x) => ({ what: x.act === 'potion' ? 'potion' : RACIAL.has(x.act) ? 'racial' : 'trinket', w: ups(x.e, new Set()) }));
+    let mixed = false;
+    // "The cooldown is back within N sec" as the reason to press something else.
+    const back = (e) => { if (e.t === 'and' || e.t === 'or') return e.l.map(back).find(Boolean) || ''; const m = e.t === 'op' && (e.o === '<=' || e.o === '<') && e.a.t === 'id' && isNum(e.b) && e.a.s.match(/^cooldown\.(\w+)\.remains$/); return m ? low(atom(e, '').text) : ''; };
+    // A second potion comes in longer fights only, so it is no speck at half a drink a fight.
+    const list = cds.filter((x) => x.n >= (x.act === 'potion' ? 0.1 : SPECK) && x.list !== 'precombat').map((x) => ({ what: x.act === 'potion' ? 'potion' : RACIAL.has(x.act) ? 'racial' : 'trinket', w: ups(x.e, new Set()), back: back(x.e), drink: x.act === 'potion' ? potionOf(x.line, cx.potion) : '' }));
     if (talents && !talents.has('surging_totem')) list.forEach((x) => x.w.delete('surging_totem'));
     for (const x of list.sort((a, b) => order[a.what] - order[b.what])) {
       const win = WINDOWS.filter((w) => x.w.has(w)).map(bn);
-      const when = x.w.has('surging_totem') ? 'once Surging Totem is placed' : win.length ? `once ${orList(win)} is up` : 'every time it is ready';
+      const when = x.w.has('surging_totem') ? 'once Surging Totem is placed' : win.length ? `once ${orList(win)} is up` : x.back || 'every time it is ready';
       if (!groups.has(when)) groups.set(when, []);
-      const label = x.what === 'potion' && before ? 'next potion' : x.what, g = groups.get(when);
+      const other = one && x.drink && x.drink !== one, label = x.what === 'potion' && before ? 'next potion' + (other ? ', ' + called(x.drink) : '') : x.what, g = groups.get(when);
+      if (other) mixed = true;
       if (!g.includes(label)) g.push(label);
     }
     const and = (l) => (l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1]);
-    return (before ? ['Potion before the pull'] : []).concat([...groups].map(([when, l]) => cap(and(l)) + ': ' + when)).join('. ');
+    return (before ? [(mixed ? called(one) : 'Potion') + ' before the pull'] : []).concat([...groups].map(([when, l]) => cap(and(l)) + ': ' + when)).join('. ');
   }
   // The first buttons of the report's sample fight.
   function openerOf(player, max) {
     const seq = ((player && player.collected_data) || {}).action_sequence || [];
     return seq.filter((x) => SPELL[x.name]).slice(0, max || 9).map((x) => x.name);
   }
-  root.SimcRotation = { SPELL, BUFF, OTHER, READY, FILL, parseReport, parseProfile, fullApl, withCounts, aplText, stamp, parseExpr, fold, words, priority, openerOf, ser };
+  root.SimcRotation = { SPELL, BUFF, OTHER, POTION, potionIn, potionOf, READY, FILL, parseReport, parseProfile, fullApl, withCounts, aplText, stamp, parseExpr, fold, words, priority, openerOf, ser };
 })(typeof self !== 'undefined' ? self : this);

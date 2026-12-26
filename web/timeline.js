@@ -163,8 +163,8 @@
 
   // Key buffs, in this order; the rest show under All buffs, longest uptime first.
   const KEY = ['ascendance', 'doom_winds', 'surging_totem', 'stormsurge', 'tempest', 'arc_discharge', 'hot_hand', 'primordial_storm', 'static_accumulation',
-    'converging_storms', 'pet:lightning_wolf', 'pet:searing_totem', 'bloodlust', 'potion'];
-  const COOLDOWN = new Set(['ascendance', 'doom_winds', 'surging_totem', 'bloodlust', 'potion', 'berserking', 'voracious_heart_of_ulatek']);
+    'converging_storms', 'pet:lightning_wolf', 'pet:searing_totem', 'bloodlust', 'potion', 'liquid_luster', 'lights_potential', 'draught_of_rampant_abandon'];
+  const COOLDOWN = new Set(['ascendance', 'doom_winds', 'surging_totem', 'bloodlust', 'potion', 'liquid_luster', 'lights_potential', 'draught_of_rampant_abandon', 'berserking', 'voracious_heart_of_ulatek']);
   // Lightning Bolt, Chain Lightning, Tempest, Primordial Storm, Elemental Blast.
   const MW_SPENDERS = new Set([188196, 188443, 452201, 1218090, 117014]);
   // Pets carry no spell: Feral Spirit for wolves, the totems' own spells.

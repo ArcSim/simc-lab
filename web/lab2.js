@@ -18,7 +18,8 @@ const DEFAULTS = { sb: 'profiles/MID2_Shaman_Enhancement.simc', totemic: 'profil
   tt_st: 'profiles/12.2_tt_st_S3.simc', tt_aoe: 'profiles/12.2_tt_aoe_S3.simc',
   sb_dre: 'profiles/12.2_sb_dre_st_S3.simc', sb_dre_aoe: 'profiles/12.2_sb_dre_aoe_S3.simc' };
 // On some sets a card can be another build (its own talents and rotation): that set's file, DEFAULTS everywhere else.
-const SET_FILES = { sb_st: { 0: 'profiles/12.2_sb_st_S2.simc', 2: 'profiles/12.2_sb_st_S2.simc' }, sb_hh: { 0: 'profiles/12.2_sb_hothand_S2.simc', 2: 'profiles/12.2_sb_hothand_S2.simc' },
+const SET_FILES = { sb_st: { 0: 'profiles/12.2_sb_st_S2.simc', 2: 'profiles/12.2_sb_st_S2.simc' }, sb_aoe: { 0: 'profiles/12.2_sb_aoe_S2.simc', 2: 'profiles/12.2_sb_aoe_S2.simc' },
+  sb_hh: { 0: 'profiles/12.2_sb_hothand_S2.simc', 2: 'profiles/12.2_sb_hothand_S2.simc' },
   tt_st: { 0: 'profiles/12.2_tt_st_S2.simc', 2: 'profiles/12.2_tt_st_S2.simc' },
   sb_dre: { 0: 'profiles/12.2_sb_dre_st_S2.simc', 2: 'profiles/12.2_sb_dre_st_S2.simc' } };
 const fileOf = (id, tier) => (SET_FILES[id] && SET_FILES[id][Number(tier) || 0]) || DEFAULTS[id];
@@ -120,7 +121,7 @@ const linkActor = (a, dre, own) => { const g = own ? wearId(a.wear) : gearId(a.g
 // The Rotation tab's builds, each on the Season 3 4pc: [build, tree, targets as written, targets simmed, icon's spell, link].
 const ROT = window.SimcRotation;
 const ROT_CARDS = [['sb_st', 'Stormbringer', '1 target', 1, 'tempest', 'stormbringer-st'], ['sb_aoe', 'Stormbringer', '2+ targets', 6, 'chain_lightning', 'stormbringer-aoe'],
-  ['tt_st', 'Totemic', '1 target', 1, 'surging_totem', 'totemic-st'], ['tt_aoe', 'Totemic', '3+ targets', 6, 'sundering', 'totemic-aoe']];
+  ['tt_st', 'Totemic', '1 target', 1, 'surging_totem', 'totemic-st'], ['tt_aoe', 'Totemic', '4+ targets', 6, 'sundering', 'totemic-aoe']];
 const SIM_TABS = ['quick', 'compare', 'advanced'];
 // The sets a text states, later lines winning; a build's own gear wears the Season 2 4pc.
 const setsIn = (text, own) => {
@@ -242,7 +243,7 @@ function clean(p, kept) {
   if (m === 'compare' && (!out.a.length || out.a.length !== out.r.a.length)) return null;
   return out;
 }
-// A reload for a new build hands the setup over in this tab's session storage, read once.
+// A reload for a new build and a visit to the guide hand the setup over in this tab's session storage, read once.
 const KEPT = 'simclab.reload';
 function takeKept() {
   try { const k = sessionStorage.getItem(KEPT) || ''; sessionStorage.removeItem(KEPT); return /^[\w-]+$/.test(k) ? k : ''; } catch { return ''; }
@@ -288,7 +289,7 @@ function copyWhenReady(urlP) {
   for (const f of fixes.fixes || []) files[f.fd] = 'icons/' + f.fd + '.jpg';
   for (const fd of ptrData.icons || []) files[fd] = 'icons/' + fd + '.jpg';
   for (const [, fd] of Object.values(ROT.BUFF)) files[fd] = 'icons/' + fd + '.jpg';
-  for (const [, , fd] of Object.values(ROT.SPELL).concat(Object.values(ROT.OTHER))) files[fd] = 'icons/' + fd + '.jpg';
+  for (const [, , fd] of Object.values(ROT.SPELL).concat(Object.values(ROT.OTHER), Object.values(ROT.POTION))) files[fd] = 'icons/' + fd + '.jpg';
   const lib = window.makeBoard(T, P, { files, spell: icons.spell, entry: icons.entry, tips }, cards, fixes, ptrData, worn);
   const { BY_ID, maxRank } = lib;
   // Every build card's profile (its own talents and APL, set lines out), so a Compare actor sims its own build.
@@ -413,6 +414,12 @@ function copyWhenReady(urlP) {
     buildGear() { return this.state.gear || 's2'; }
     ownGear() { return this.state.profile === 'paste' && !!this.state.profileText.trim(); }
     ownActors() { return (this.ownGear() && P.char.cur && P.char.cur.actors) || []; }
+    // A gear box with nothing to show says why, also when it is shut.
+    gearTrouble() {
+      const s = this.state, a = this.adv;
+      if (this.mode() === 'advanced' && s.advText != null) return a && a.actors.length ? '' : a && a.note && !/^Reading/.test(a.note) ? 'SimC could not read this input' : 'Reading the input...';
+      return !this.ownGear() ? '' : s.charErr ? 'SimC could not read this profile' : s.checking && !(P.char.cur && P.char.cur.name) ? 'Reading the profile...' : '';
+    }
     // An edited Advanced input says who wears what.
     advActors() { return this.state.advText == null ? null : this.adv || { note: 'Reading the input...', actors: [] }; }
     // The loaded input as it is simmed: a pasted character in the set picked for it, and the talents edited in the tree.
@@ -458,19 +465,43 @@ function copyWhenReady(urlP) {
     // The page opens on the best single-target build of the reference runs on the default set.
     loadTop() { const t = lib.topST(); return this.loadDefault(t ? t.id : 'sb', t ? t.ver : undefined); }
     componentDidMount() {
-      const m = location.hash.match(/^#s=([\w-]+)$/), rot = location.hash.match(/^#rotation=([\w-]+)$/), kept = takeKept();
-      if (kept) this.loadShared(kept, true);
+      const m = location.hash.match(/^#s=([\w-]+)$/), rot = location.hash.match(/^#rotation=([\w-]+)$/), kept = takeKept(), quick = this.quickLink();
+      // #fixes, #ptr and #pi open that tab, so its content can be linked; a kept setup waits under it.
+      const tab = { '#fixes': 'fixes', '#ptr': 'ptr', '#pi': 'pi' }[location.hash] || (/^#rotation(-|$)/.test(location.hash) ? 'rotation' : '');
+      if (kept) this.loadShared(kept, true, tab).then(() => { if (quick) this.loadQuick(quick); });
       else if (STORED) this.loadStored(STORED[2]);
       else if (m) this.loadShared(m[1]);
       else if (rot) this.loadRotation(rot[1]);
+      else if (quick) this.loadQuick(quick);
       else this.loadTop();
-      // #fixes opens the "What's Fixed" tab, so its evidence can be linked.
-      if (location.hash === '#fixes') this.setState({ mode: 'fixes' });
-      if (location.hash === '#ptr') this.setState({ mode: 'ptr' });
+      if (tab && tab !== 'rotation') this.setState({ mode: tab });
       this.openRotation();
-      // A rotation link opened in a tab that already shows the page.
-      if (window.addEventListener) window.addEventListener('hashchange', () => { const r = location.hash.match(/^#rotation=([\w-]+)$/); if (r) this.loadRotation(r[1]); else this.openRotation(); });
-      this.watchBuild();
+      if (window.addEventListener) {
+        // A link opened in a tab that already shows the page.
+        window.addEventListener('hashchange', () => {
+          const r = location.hash.match(/^#rotation=([\w-]+)$/), q = this.quickLink();
+          if (r) this.loadRotation(r[1]); else if (q) this.loadQuick(q); else if (location.hash === '#guide') { history.replaceState(null, '', location.pathname + location.search); this.toGuide(''); } else this.openRotation();
+        });
+        // Back from the guide to a page the browser had put aside whole: it still has its setup, the kept copy is old by the next load.
+        window.addEventListener('pageshow', (e) => { if (e.persisted) takeKept(); });
+      }
+      window.NEWBUILD.watch(BUILD, HOME, () => this.setState({ newBuild: true }));
+      // The guide's one picture is fetched ahead, so its page never opens with empty squares.
+      presetsReady.then(() => { new Image().src = 'icons/guide.jpg'; });
+    }
+    // The guide is a page of its own: the setup, or the result on screen, waits in this tab for the way back.
+    async toGuide(hash) {
+      await this.keep();
+      location.href = 'guide' + hash;
+    }
+    guideLink(hash) { return (e) => { if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return; e.preventDefault(); this.toGuide(hash); }; }
+    // #quick-stormbringer-st is that build in Quick Sim on the Season 3 set. The address is cleared, so a later reload keeps what was changed since.
+    quickLink() { const m = location.hash.match(/^#quick-([a-z-]+)$/), c = m && ROT_CARDS.find((x) => x[5] === m[1]); return c ? c[0] : ''; }
+    async loadQuick(id) {
+      history.replaceState(null, '', location.pathname + location.search);
+      this.setState({ mode: 'quick', screen: 'setup', data: 'ptr', fight: 'Patchwerk' });
+      window.scrollTo(0, 0);
+      await this.loadDefault(id, 4);
     }
     // #rotation opens the tab on the loaded setup, #rotation-stormbringer-st on that build.
     openRotation() {
@@ -488,56 +519,22 @@ function copyWhenReady(urlP) {
       delete p.r;
       await this.showShared(p, {}, 'rotation');
     }
-    // A newer deploy (version.json names another build) offers a reload: looked up every 5 minutes and when the tab is back.
-    watchBuild() {
-      if (!BUILD) return;
-      let last = 0;
-      const look = async () => {
-        if (this.state.newBuild || Date.now() - last < 60000) return;
-        last = Date.now();
-        try {
-          const got = await fetch(HOME + 'version.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null));
-          if (got && got.build && got.build !== BUILD) this.setState({ newBuild: true });
-        } catch { /* offline: look again later */ }
-      };
-      setInterval(look, 300000);
-      document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
-    }
     // The new-build bar floats over the page, so nothing moves; it waits while a sim runs (a reload would end it).
     syncNewBuild() {
       const s = this.state, on = s.newBuild && !s.newBuildHidden && s.screen !== 'running';
       let el = document.getElementById('newBuild');
       if (!on) { if (el) el.remove(); return; }
       if (el) return;
-      el = document.createElement('div');
-      el.id = 'newBuild';
-      el.setAttribute('role', 'status');
-      el.style.cssText = 'position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:1000;display:flex;align-items:center;gap:14px;padding:8px 8px 8px 16px;'
-        + 'background:#121A28;border:1px solid #5B9DF0;color:#E6EDF8;font-family:Barlow,sans-serif;font-size:15px;white-space:nowrap;box-shadow:0 6px 24px rgba(0,0,0,.45)';
-      const text = document.createElement('span');
-      text.textContent = 'SimC Lab was updated.';
-      const go = document.createElement('button');
-      go.textContent = 'Reload';
-      go.title = 'Reloads the page; your setup stays';
-      go.style.cssText = 'min-height:36px;padding:6px 18px;font-weight:600;background:#2F6FB8;border:1px solid #5B9DF0;color:#FFFFFF';
-      go.onclick = () => this.reloadNew();
-      const no = document.createElement('button');
-      no.textContent = '×';
-      no.title = 'Not now';
-      no.setAttribute('aria-label', 'Not now');
-      no.style.cssText = 'min-height:36px;min-width:36px;padding:0;background:none;border:none;color:#A9B8CD;font-size:22px;line-height:1';
-      no.onclick = () => this.setState({ newBuildHidden: true });
-      el.append(text, go, no);
-      document.body.appendChild(el);
+      window.NEWBUILD.bar('SimC Lab was updated.', 'Reloads the page; your setup stays', () => this.reloadNew(), () => this.setState({ newBuildHidden: true }));
     }
     // Reload for a new build, keeping the setup and the result on screen; a stored link that is still on screen reloads as itself.
     async reloadNew() {
-      const s = this.state, shown = s.screen === 'result' && s.ran && (s.qres || s.cres);
-      try {
-        if (!(shown && s.storedId && location.pathname.endsWith('/r/' + s.storedId))) sessionStorage.setItem(KEPT, await pack(shown ? this.payload() : this.setupPayload()));
-      } catch { /* reload without it */ }
+      const s = this.state;
+      if (!(this.onScreen() && s.storedId && location.pathname.endsWith('/r/' + s.storedId))) await this.keep();
       location.reload();
     }
+    onScreen() { const s = this.state; return s.screen === 'result' && s.ran && (s.qres || s.cres); }
+    async keep() { try { sessionStorage.setItem(KEPT, await pack(this.onScreen() ? this.payload() : this.setupPayload())); } catch { /* go on without it */ } }
     // The setup as it stands, in the link format with no result: what a reload for a new build keeps.
     setupPayload() {
       const s = this.state;
@@ -555,18 +552,19 @@ function copyWhenReady(urlP) {
       await this.showShared(p, { storedId: id, storedReport: !!got.h });
     }
     // A hash link carries the result itself (no full report: rerun for that).
-    async loadShared(code, kept) {
+    async loadShared(code, kept, tab) {
       let p = null;
       try { p = clean(await unpack(code), kept); } catch { p = null; }
       if (!p) { this.loadTop(); return; }
-      await this.showShared(p, {});
+      if (tab) { delete p.r; this.setState({ rotFrom: p.m }); }
+      await this.showShared(p, {}, tab);
     }
     // Restore the setup, read the profile, then show the result the link carries.
     async showShared(p, stored, tab) {
       const own = !DEFAULTS[p.p], custom = (p.c || []).map(([id, label, str]) => ({ id, label, taken: decode(str) })).filter((b) => b.taken);
       const actors = (p.a || []).map(([name, build, dw, ad, tier, card, dre, gear]) => Object.assign({ name, build, dw: !!dw, ad: !!ad, tier: tier || 0 }, card && DEFAULTS[build] ? { src: 'build' } : {},
         dre ? { dre, dreDur: dre } : {}, own ? { wear: wearId(gear) || undefined, gear: card && gearId(lib.gearFor(build, tier || 0)) ? lib.gearFor(build, tier || 0) : undefined } : gear ? { gear } : {}));
-      this.setState({ mode: tab || p.m, data: p.d, targets: p.t, iters: p.i, fight: p.f, dw: !!p.dw, ad: !!p.ad, tier: p.tr || 0, gear: own ? 's2' : p.g || 's2', wear: own ? p.g || '' : '', ownAt: 0, gearOpen: {}, dre: p.dre || 0, dreDur: p.dre || this.state.dreDur || 6,
+      this.setState({ mode: tab || p.m, data: p.d, targets: p.t, iters: p.i, fight: p.f, dw: !!p.dw, ad: !!p.ad, tier: p.tr || 0, gear: own ? 's2' : p.g || 's2', wear: own ? p.g || '' : '', ownAt: 0, gearOpen: {}, gearShut: {}, dre: p.dre || 0, dreDur: p.dre || this.state.dreDur || 6,
         custom, names: p.n || {}, actors: actors.length ? actors : null });
       let text = String(p.p || '');
       if (DEFAULTS[p.p]) { text = inGear(await readPreset(p.p, p.tr), p.p, gearIn(p.p, { data: p.d, gear: p.g })); P.text[p.p] = text.split('\n'); }
@@ -687,13 +685,13 @@ function copyWhenReady(urlP) {
       this.checked = this.check(text);
     }
     edit(text) {
-      // A card's set is the card's: another character pasted over it starts on its own gear (tier card off). An edited card keeps it: most of its pieces are still there,
+      // A card's set is the card's: another character pasted over it starts on its own gear (tier card off), also when the last one had been put in S3 gear. An edited card keeps it: most of its pieces are still there,
       // where another player shares a piece or two with it.
       const old = this.state.profileText, line = (t, k) => (String(t).match(new RegExp('^' + k + '=.*$', 'm')) || [''])[0].trim(), card = !!DEFAULTS[this.state.profile];
       const other = nameIn(text) !== nameIn(old) && SLOTS.filter((k) => line(old, k) && line(old, k) === line(text, k)).length < 8, w = card && !other ? this.wears() : null;
       // What is on screen belongs to the character that was loaded: another one starts empty, an edited card keeps its pieces until it is read.
       if (other || !P.char.cur) P.char.cur = null; else if (w && w.char) P.char.cur = Object.assign({}, P.char.cur, { actors: [Object.assign({}, w.char, { name: P.char.cur.name, line: P.char.cur.line, hero: this.state.hero, sets: { 2: 4 } })] });
-      this.setState(Object.assign({ profile: 'paste', profileText: text, advText: null, qTal: '', qTaken: null, checking: true, charErr: '' }, card || other ? Object.assign({ wear: '', ownAt: 0 }, this.renamed(true, true)) : {}, card && other ? { tier: 0 } : {}));
+      this.setState(Object.assign({ profile: 'paste', profileText: text, advText: null, qTal: '', qTaken: null, checking: true, charErr: '' }, card || other ? Object.assign({ wear: '', ownAt: 0 }, this.renamed(true, true)) : {}, other && (card || wearId(this.state.wear) === 's3') ? { tier: 0 } : {}));
       this.checkSeq = (this.checkSeq || 0) + 1; // an answer still on its way is about the text before this one
       clearTimeout(this.checkTimer);
       this.checkTimer = setTimeout(() => this.check(text), 700);
@@ -899,7 +897,7 @@ function copyWhenReady(urlP) {
       if (!run.lists) {
         const m = String(x.text).match(/^[ \t]*talents=([A-Za-z0-9+/]+)[ \t\r]*$/m), taken = run.taken || (m && decode(m[1]));
         run.lists = run.counts ? ROT.withCounts(x.text, run.counts) : ROT.fullApl(x.text, run.report);
-        run.list = ROT.priority(run.lists, { talents: taken ? talentNames(taken) : null, sets: x.sets, targets: x.targets });
+        run.list = ROT.priority(run.lists, { talents: taken ? talentNames(taken) : null, sets: x.sets, targets: x.targets, potion: ROT.potionIn(x.text) });
       }
       return run;
     }
@@ -930,7 +928,7 @@ function copyWhenReady(urlP) {
       if (this.mode() !== 'rotation') return super.rotVals();
       const s = this.state, x = this.rotShown(), run = x && this.rotRead(x), on = (b) => (b ? 'true' : 'false'), apl = s.rotView === 'apl';
       const icon = (fd) => files[fd] || '', hover = (sid, fd, title) => (ev) => this.setState({ tip: Object.assign({ sid, title, sub: '', icon: icon(fd) }, lib.tipPos(ev)) });
-      const spell = (k) => { const q = ROT.SPELL[k] || ROT.OTHER[k]; return q ? { name: q[0], icon: icon(q[2]), hover: hover(q[1], q[2], q[0]) } : { name: pretty(k), icon: '', hover: () => {} }; };
+      const spell = (k) => { const q = ROT.SPELL[k] || ROT.OTHER[k] || ROT.POTION[k]; return q ? { name: q[0], icon: icon(q[2]), hover: hover(q[1], q[2], q[0]) } : { name: pretty(k), icon: '', hover: () => {} }; };
       const chars = s.checking || !(P.char.cur && P.char.cur.name), mine = this.presetsIn ? this.rotLoaded() : null, showMine = mine && !mine.card;
       const card = (id, tree, t, k, me) => ({ tree, t, icon: spell(k).icon, on: on(me), pick: () => this.setState({ rotPick: id, rotCopied: '', rotOpen: null, tip: null }),
         style: 'display: flex; align-items: center; gap: 10px; min-width: 0; padding: 9px 12px; color: inherit; border: 1px solid ' + (me ? '#3FC9F2; background: #1A3253' : '#2D3D5C; background: #172133') });
@@ -959,7 +957,7 @@ function copyWhenReady(urlP) {
         return { name: l.name ? 'actions.' + l.name : 'actions', note: l.lines.length + (l.lines.length === 1 ? ' line' : ' lines') + (no ? ', not used here' : ''), open, expanded: on(open), toggle: () => this.setState({ rotOpen: Object.assign({}, s.rotOpen, { [l.name]: !open }) }),
           style: 'width: 100%; display: flex; align-items: center; gap: 10px; padding: 11px 14px; text-align: left; border: none; color: inherit; background: ' + (open ? '#172133' : 'none'), arrow: 'flex: none; transform: rotate(' + (open ? 90 : 0) + 'deg)',
           lines: !open ? [] : l.lines.map(({ n, line }) => {
-            const act = line.split(',')[0], q = spell(act), call = /^(call|run)_action_list$/.test(act) && line.match(/name=(\w+)/), used = n >= 0.05 || (!!call && l.runs && run.lists.some((o) => o.name === call[1] && o.runs));
+            const act = line.split(',')[0], q = spell((act === 'potion' && ROT.potionOf(line, ROT.potionIn(x.text))) || act), call = /^(call|run)_action_list$/.test(act) && line.match(/name=(\w+)/), used = n >= 0.05 || (!!call && l.runs && run.lists.some((o) => o.name === call[1] && o.runs));
             return { act, rest: line.slice(act.length), n: n >= 0.95 ? String(Math.round(n)) : n >= 0.05 ? '<1' : '', icon: q.icon, hover: q.hover, style: 'display: flex; align-items: flex-start; gap: 8px; padding: 4px 0; border-top: 1px solid #1C283D; color: ' + (used ? '#C9D4E5' : '#7B8CA5'),
               actStyle: 'font-weight: 600; color: ' + (used ? '#E6EDF8' : '#93A3BA') };
           }) };
@@ -978,6 +976,7 @@ function copyWhenReady(urlP) {
       const ptr = s.data === 'ptr';
       v.sourceHref = 'https://github.com/ArcSim/simc-lab'; v.engineHref = 'https://github.com/ArcSim/simc/tree/arc-dw-rise';
       v.discordHref = 'https://discord.gg/yMZmnFjUTd';
+      v.toGuide = this.guideLink(''); v.toSb = this.guideLink('#stormbringer'); v.toTt = this.guideLink('#totemic');
       v.importText = s.profileText;
       v.importReadOnly = false;
       v.importEdit = (ev) => this.edit(ev.target.value);

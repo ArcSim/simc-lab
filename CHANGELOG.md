@@ -1,5 +1,44 @@
 # SimC Lab changelog
 
+## Dec 26, 2026
+
+- **Enhancement Guide:** a page of its own on how to play Enhancement in 12.2, opened by the picture button at the top. The
+  Stormbringer and Totemic pictures go straight to that build, and **Sim it** opens Quick Sim with the build you are reading about.
+  - Talents, the opener and the rotation, as a full list and an easy one. A small **i** explains the steps that need it.
+  - **Fabled Gear:** which piece to get first and what each one adds. Tick the pieces you have to see what is still worth getting.
+  - Best gear, trinkets, gems, enchants, stats, potions and races.
+  - How the new Doom Winds proc and Arc Discharge work, and what common mistakes cost.
+  - One button opens the list you are reading in the Rotation tab, with press counts.
+- **Quick Sim, Compare and Advanced:** the paste box takes the full width now, with the gear read from it right below.
+  - Press **GEAR** to fold it. Folded, it still says the set, the item level and the tier bonus. In Compare every actor has its own.
+- **Power Infusion** tab: how much it adds to each build, on one target and in AoE, and when to ask for it. A switch on top says
+  whether your priest wears the Fabled ring.
+- **Two potions for Stormbringer:** with the S3 4pc, the ST, AoE and Hot Hand builds drink Potion of Recklessness on the pull and
+  Liquid Luster second, once Ascendance is 15 seconds away or less. That is +0.2 to +0.3%.
+  - Potion of Recklessness both times is a tie on one target and up to 0.3% behind in AoE.
+  - With the S2 4pc or 2+2 they keep Potion of Recklessness both times, with the same wait for Ascendance.
+- **Berserking:** with the S3 4pc it waits for Ascendance, where any Doom Winds was enough before. That is +0.1 to +0.2%.
+  The Totemic builds do that on one target only.
+- **Totemic rotation:** at high Maelstrom Weapon stacks a bolt goes out before Lava Lash now. No stacks are wasted and Hot
+  Hand stays up longer. With the S3 4pc that is +0.5% on one target and +1.6 to +1.7% on 6 targets.
+  - One target: Crash Lightning, Windstrike or Stormstrike goes first during Doom Winds and Ascendance. New opener: Crash
+    Lightning, Flame Shock, Surging Totem.
+  - AoE: only once Surging Totem is gone. Crash Lightning at 8+ stacks during Doom Winds and Ascendance, Chain Lightning at 10
+    outside of them.
+  - With the S2 4pc or 2+2 it is worth up to +0.7%.
+- **Stormbringer opener, 1 target:** Voltaic Blaze, Ascendance, Crash Lightning, then Windstrike. That is +0.1 to +0.3%.
+- The **Rotation** tab and the **Timeline** name each potion.
+- **Rotation** tab: the steps say "Maelstrom Weapon stacks" now, and the Totemic AoE build reads "4+ targets", because its single
+  target talents are better up to 3.
+- **What's Fixed:** Evidence now starts with what SimC does wrong, with an example where numbers help.
+  - A card SimC has fixed itself is greyed out with the date. First one: totem damage, Dec 25, so the Totemic gain is now +4.6%.
+  - Lightning Rod and Stormblast list each bonus by name: its size, whether it belongs there and what SimC does with it.
+  - Lightning Rod says 8% per target, with a live log next to the PTR one. SimC changed it on Dec 26, but it is still wrong: now it counts your Versatility twice.
+  - Stormflurry has two live logs now, with 6 and 5 repeats in a row.
+- **Live 12.1.7** sims have SimC's own two changes now, totem damage and Lightning Rod. Totemic reads +2.3% on one target and
+  +3.7% on 6, Stormbringer the same on one target and +0.2% on 6. No 12.2 sim changes.
+- **Tooltips:** Lightning Rod, Tempest, Surging Totem, Voltaic Surge, Natural Gift and Stormcaller show Enhancement's own numbers.
+
 ## Dec 25, 2026
 
 - **Season 3 gear sets:** every build has a Season 3 gear set now. The S3 4pc brings it, S2 4pc and 2+2 stay in Season 2
