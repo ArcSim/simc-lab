@@ -8,7 +8,7 @@ import { gzipSync } from 'node:zlib';
 
 const HERE = resolve(fileURLToPath(new URL('.', import.meta.url)));
 // The deploy copy uses build-wasm-pub: an engine build from one exact commit, with that commit in SIMC_COMMIT.
-const WEB = join(HERE, 'web'), MT = join(HERE, 'build-wasm-pub'), DIST = process.argv[2] ? resolve(process.argv[2]) : join(HERE, 'dist'); // another folder: a try-out that leaves dist alone
+const WEB = join(HERE, 'web'), MT = resolve(HERE, process.env.WASM_DIR || 'build-wasm-pub'), DIST = process.argv[2] ? resolve(process.argv[2]) : join(HERE, 'dist'); // another folder: a try-out that leaves dist alone
 const COMMIT = readFileSync(join(MT, 'SIMC_COMMIT'), 'utf8').trim();
 // The wasm must be newer than the export it claims to be built from (simc-src/SIMC_COMMIT is written at export).
 const EXPORTED = join(HERE, 'simc-src', 'SIMC_COMMIT');

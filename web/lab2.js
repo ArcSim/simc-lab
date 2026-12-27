@@ -122,7 +122,7 @@ const linkActor = (a, dre, own) => { const g = own ? wearId(a.wear) : gearId(a.g
 const ROT = window.SimcRotation;
 const ROT_CARDS = [['sb_st', 'Stormbringer', '1 target', 1, 'tempest', 'stormbringer-st'], ['sb_aoe', 'Stormbringer', '2+ targets', 6, 'chain_lightning', 'stormbringer-aoe'],
   ['tt_st', 'Totemic', '1 target', 1, 'surging_totem', 'totemic-st'], ['tt_aoe', 'Totemic', '4+ targets', 6, 'sundering', 'totemic-aoe']];
-const SIM_TABS = ['quick', 'compare', 'advanced'];
+const SIM_TABS = ['quick', 'compare', 'advanced'], TABS = ['compare', 'advanced', 'pi', 'ptr', 'fixes'];
 // The sets a text states, later lines winning; a build's own gear wears the Season 2 4pc.
 const setsIn = (text, own) => {
   const out = own ? { midnight_season_2_2pc: 1, midnight_season_2_4pc: 1, midnight_season_3_2pc: 0, midnight_season_3_4pc: 0 } : {};
@@ -276,7 +276,7 @@ function copyWhenReady(urlP) {
   // What a setup's build really wears: 's2' where the set is not there for it, and on live data, which has no Season 3 items.
   const gearIn = (id, st) => (st.data === 'ptr' && gearSets.some((g) => g.id === st.gear && g.builds[id]) ? st.gear : 's2');
   const inGear = (text, id, gear) => { const g = text && gearSets.find((x) => x.id === gear && x.builds[id]); return g ? withGear(text, g.label, g.builds[id]) : text; };
-  // The "What's Fixed" tab (data from design/simc-lab-canvas/gen_fixes.py).
+  // The "SimC vs In-Game" tab (data from design/simc-lab-canvas/gen_fixes.py).
   const fixes = await fetch('data/fixes.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
   // The "PTR Changes" tab (data from design/simc-lab-canvas/gen_ptr.py).
   const ptrData = await fetch('data/ptr.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
@@ -442,6 +442,8 @@ function copyWhenReady(urlP) {
         this.loadDefault(id, tier, gear);
         return;
       }
+      if (q.mode) this.follow(q.mode, '');
+      if (q.resTab || q.cmpTab) this.followView((q.resTab || q.cmpTab) === 'timeline');
       const id = this.state.profile, next = Object.assign({}, this.state, q);
       const other = DEFAULTS[id] && (fileOf(id, next.tier) !== fileOf(id, this.state.tier) || gearIn(id, next) !== gearIn(id, this.state));
       this.setSeq = (this.setSeq || 0) + 1;
@@ -451,6 +453,26 @@ function copyWhenReady(urlP) {
       if (data && this.ownGear()) this.check(this.state.profileText);
       if (data && this.state.advText != null) this.readAdv(0);
     }
+    // The address follows the tab, so it can be copied as it stands: #compare, #pi, #rotation-totemic-aoe.
+    follow(mode, card) { history.replaceState(null, '', HOME + location.search + (mode === 'quick' ? '' : '#' + mode + (card ? '-' + card : ''))); }
+    // A shared result opens on the view it was shared on.
+    followView(timeline) {
+      const at = location.hash.match(/^#s=[\w-]+/), stored = this.state.storedId && location.pathname === HOME + 'r/' + this.state.storedId;
+      if (at || stored) history.replaceState(null, '', location.pathname + location.search + (at ? at[0] + (timeline ? '&timeline' : '') : timeline ? '#timeline' : ''));
+    }
+    // On a phone the result's head fills the screen, so a link to the timeline starts at the row of tabs above it.
+    // The page keeps the room for it until it is drawn, or it is too short to scroll there.
+    async toTimeline(drawn) {
+      await null;
+      const tab = [...document.querySelectorAll('button[aria-pressed="true"]')].find((b) => b.textContent === 'Timeline');
+      if (!tab) return;
+      const y = window.scrollY + tab.getBoundingClientRect().top - 12, room = document.body.style;
+      room.minHeight = y + window.innerHeight + 'px';
+      window.scrollTo(0, y);
+      await drawn;
+      room.minHeight = '';
+    }
+    onTimeline() { const s = this.state; return ((s.ran && s.ran.mode) === 'compare' ? s.cmpTab : s.resTab) === 'timeline'; }
     // The picked card is another build on this set, or wears other gear: the pick and that profile change together, never one
     // without the other. Talents edited in the tree stay, as on every card.
     async followSet(id, q) {
@@ -465,9 +487,10 @@ function copyWhenReady(urlP) {
     // The page opens on the best single-target build of the reference runs on the default set.
     loadTop() { const t = lib.topST(); return this.loadDefault(t ? t.id : 'sb', t ? t.ver : undefined); }
     componentDidMount() {
-      const m = location.hash.match(/^#s=([\w-]+)$/), rot = location.hash.match(/^#rotation=([\w-]+)$/), kept = takeKept(), quick = this.quickLink();
-      // #fixes, #ptr and #pi open that tab, so its content can be linked; a kept setup waits under it.
-      const tab = { '#fixes': 'fixes', '#ptr': 'ptr', '#pi': 'pi' }[location.hash] || (/^#rotation(-|$)/.test(location.hash) ? 'rotation' : '');
+      const m = location.hash.match(/^#s=([\w-]+)(&timeline)?$/), rot = location.hash.match(/^#rotation=([\w-]+)$/), kept = takeKept(), quick = this.quickLink();
+      // A tab's own address opens it, so its content can be linked; a kept setup waits under it and knows its own setup tab.
+      const at = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : '', tab = /^#rotation(-|$)/.test(location.hash) ? 'rotation' : kept && SIM_TABS.includes(at) ? '' : at;
+      if (/^#timeline$|&timeline$/.test(location.hash)) this.setState({ resTab: 'timeline', cmpTab: 'timeline' });
       if (kept) this.loadShared(kept, true, tab).then(() => { if (quick) this.loadQuick(quick); });
       else if (STORED) this.loadStored(STORED[2]);
       else if (m) this.loadShared(m[1]);
@@ -480,7 +503,7 @@ function copyWhenReady(urlP) {
         // A link opened in a tab that already shows the page.
         window.addEventListener('hashchange', () => {
           const r = location.hash.match(/^#rotation=([\w-]+)$/), q = this.quickLink();
-          if (r) this.loadRotation(r[1]); else if (q) this.loadQuick(q); else if (location.hash === '#guide') { history.replaceState(null, '', location.pathname + location.search); this.toGuide(''); } else this.openRotation();
+          if (r) this.loadRotation(r[1]); else if (q) this.loadQuick(q); else if (location.hash === '#guide') { history.replaceState(null, '', location.pathname + location.search); this.toGuide(''); } else if (TABS.includes(location.hash.slice(1))) this.setState({ mode: location.hash.slice(1), screen: 'setup' }); else this.openRotation();
         });
         // Back from the guide to a page the browser had put aside whole: it still has its setup, the kept copy is old by the next load.
         window.addEventListener('pageshow', (e) => { if (e.persisted) takeKept(); });
@@ -583,13 +606,14 @@ function copyWhenReady(urlP) {
         : { qres: Object.assign({ name: r.nm || (p.m === 'advanced' ? nameIn(p.x) : ''), dps: r.dps, err: r.err, abilities: r.ab || [] }, base) };
       this.setState(Object.assign({ screen: 'result', ran, html: '', input, shared: true, ranAt: p.at || 0, linkEngine: p.e || '', storedId: '', storedReport: false }, stored, res));
       const built = this.buildRun();
-      this.startTimeline(ran, built.text, built.blocks, ran.actors.map((a, i) => actorName(a.name, 'Actor ' + String.fromCharCode(65 + i))), p.m === 'compare' || multi ? r.a.map(([d]) => d) : []);
+      const drawn = this.startTimeline(ran, built.text, built.blocks, ran.actors.map((a, i) => actorName(a.name, 'Actor ' + String.fromCharCode(65 + i))), p.m === 'compare' || multi ? r.a.map(([d]) => d) : []);
+      if (/timeline$/.test(location.hash)) this.toTimeline(drawn);
     }
     // Copy share link: store the run and copy /r/<id>; without the store (dev page, limit reached) copy a hash link.
     shareLink() {
       const s = this.state;
       if (!s.ran || !(s.qres || s.cres) || s.sharing) return;
-      const urlP = this.makeLink();
+      const urlP = this.makeLink().then((url) => url + (this.onTimeline() ? (url.includes('#s=') ? '&timeline' : '#timeline') : ''));
       copyWhenReady(urlP);
       this.setState({ sharing: true });
       urlP.then((url) => {
@@ -930,7 +954,7 @@ function copyWhenReady(urlP) {
       const icon = (fd) => files[fd] || '', hover = (sid, fd, title) => (ev) => this.setState({ tip: Object.assign({ sid, title, sub: '', icon: icon(fd) }, lib.tipPos(ev)) });
       const spell = (k) => { const q = ROT.SPELL[k] || ROT.OTHER[k] || ROT.POTION[k]; return q ? { name: q[0], icon: icon(q[2]), hover: hover(q[1], q[2], q[0]) } : { name: pretty(k), icon: '', hover: () => {} }; };
       const chars = s.checking || !(P.char.cur && P.char.cur.name), mine = this.presetsIn ? this.rotLoaded() : null, showMine = mine && !mine.card;
-      const card = (id, tree, t, k, me) => ({ tree, t, icon: spell(k).icon, on: on(me), pick: () => this.setState({ rotPick: id, rotCopied: '', rotOpen: null, tip: null }),
+      const card = (id, tree, t, k, me) => ({ tree, t, icon: spell(k).icon, on: on(me), pick: () => { this.setState({ rotPick: id, rotCopied: '', rotOpen: null, tip: null }); this.follow('rotation', (ROT_CARDS.find((c) => c[0] === id) || [])[5]); },
         style: 'display: flex; align-items: center; gap: 10px; min-width: 0; padding: 9px 12px; color: inherit; border: 1px solid ' + (me ? '#3FC9F2; background: #1A3253' : '#2D3D5C; background: #172133') });
       const nT = (n) => n + (n === 1 ? ' target' : ' targets'), at = x ? x.id : s.rotPick;
       const v = Object.assign(super.rotVals(), { rtBuilds: (showMine ? [card('mine', mine.name, (mine.set ? mine.set + ', ' : '') + nT(mine.targets), mine.hero === 'Totemic' ? 'surging_totem' : 'tempest', at === 'mine')] : [])

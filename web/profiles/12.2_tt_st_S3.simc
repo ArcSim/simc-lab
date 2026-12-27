@@ -1,6 +1,7 @@
 # 12.2 Enhancement Totemic, single-target build with Ascendance and 1 point in Storm Unleashed (Dec 22, 2026).
 # Berserking: with the S3 4pc it waits for Ascendance on one target (+0.1% in Season 3 gear, 0 without it; packs lose 0.1%, so there it stays free). Other racials: Ascendance or Doom Winds.
 # Rotation Dec 26: at high Maelstrom Weapon a thrown or cast bolt goes before Lava Lash (single target +0.5%; AoE only once Surging Totem is gone, +1.7% at 6 and 10 targets), and one target opens Crash Lightning, Flame Shock, Surging Totem.
+# Ascendance and on-use trinkets wait for the next Surging Totem and go in its first 15 sec: +1.2% on raid bosses with logs, +0.9% in Season 3 keys, no loss on 1, 3 or 6 targets.
 # Engine: ArcSim/simc branch arc-dw-rise at b64d33e7e or newer (PTR 12.2.0.71601 data).
 # Totems hit about 25% harder from engine b64d33e7e on (the spec's guardian damage bonus reached only Surging Bolt before). On it, Patchwerk 5 min, tt_st_S3 / tt_aoe_S3: 1t 266,418 / 244,139,
 # 2t 395,946 / 387,012, 3t 534,039 / 534,601, 4t 647,118 / 687,290, 6t 842,966 / 934,268. Talents and rotation searched again on it (Dec 23): nothing better. The gains below are from before.
@@ -109,7 +110,7 @@ actions.single_totemic+=/stormstrike,if=buff.doom_winds.up&buff.maelstrom_weapon
 actions.single_totemic+=/lava_lash,if=buff.whirling_fire.up|buff.hot_hand.up
 actions.single_totemic+=/primordial_storm,if=buff.maelstrom_weapon.stack>=8
 actions.single_totemic+=/voltaic_blaze,if=set_bonus.midnight_season_2_2pc&(!buff.doom_winds.up|buff.maelstrom_weapon.stack<8)
-actions.single_totemic+=/ascendance,if=ti_lightning_bolt
+actions.single_totemic+=/ascendance,if=ti_lightning_bolt&(raid_event.adds.in>=30|fight_remains<=20)&(cooldown.surging_totem.remains>45|fight_remains<=20)
 actions.single_totemic+=/doom_winds,if=raid_event.adds.in>=30|fight_remains<=10
 actions.single_totemic+=/crash_lightning,if=!buff.crash_lightning.up|(talent.thorims_invocation.enabled&(buff.doom_winds.up|buff.ascendance.up))
 actions.single_totemic+=/stormstrike,if=talent.thorims_invocation.enabled&buff.doom_winds.up
@@ -128,7 +129,7 @@ actions.aoe+=/flame_shock,if=!ticking
 actions.aoe+=/surging_totem
 actions.aoe+=/crash_lightning,if=(buff.ascendance.up|buff.doom_winds.up)&buff.maelstrom_weapon.stack>=8&!pet.surging_totem.active
 actions.aoe+=/primordial_storm,if=buff.maelstrom_weapon.stack>=10
-actions.aoe+=/ascendance,if=ti_chain_lightning
+actions.aoe+=/ascendance,if=ti_chain_lightning&(cooldown.surging_totem.remains>45|fight_remains<=20)
 actions.aoe+=/crash_lightning,if=talent.thorims_invocation.enabled&buff.whirling_air.up&(buff.doom_winds.up|buff.ascendance.up)
 actions.aoe+=/call_action_list,name=cooldowns
 actions.aoe+=/chain_lightning,if=!(buff.ascendance.up|buff.doom_winds.up)&buff.maelstrom_weapon.stack>=10&!pet.surging_totem.active
@@ -162,8 +163,8 @@ actions.aoe+=/chain_lightning,if=buff.maelstrom_weapon.stack>=5
 actions.aoe+=/flame_shock
 actions.cooldowns=use_item,name=algethar_puzzle_box,if=(talent.ascendance.enabled&(cooldown.ascendance.remains<2*gcd.max))|(talent.doom_winds.enabled&!talent.ascendance.enabled&(cooldown.doom_winds.remains<2*gcd.max))|(fight_remains%%120<=20)
 actions.cooldowns+=/use_item,name=unyielding_netherprism,if=(talent.ascendance.enabled&(cooldown.ascendance.remains<2*gcd.max))|(talent.doom_winds.enabled&!talent.ascendance.enabled&(cooldown.doom_winds.remains<2*gcd.max))|fight_remains<=20
-actions.cooldowns+=/use_item,slot=trinket1,if=!variable.trinket1_is_weird&((buff.ascendance.up|buff.doom_winds.up|pet.surging_totem.active|(fight_remains<=20)|(!talent.ascendance.enabled&!talent.doom_winds.enabled&!talent.surging_totem.enabled))|!trinket.1.has_use_buff)
-actions.cooldowns+=/use_item,slot=trinket2,if=!variable.trinket2_is_weird&((buff.ascendance.up|buff.doom_winds.up|pet.surging_totem.active|(fight_remains<=20)|(!talent.ascendance.enabled&!talent.doom_winds.enabled&!talent.surging_totem.enabled))|!trinket.2.has_use_buff)
+actions.cooldowns+=/use_item,slot=trinket1,if=!variable.trinket1_is_weird&(((pet.surging_totem.active&cooldown.surging_totem.remains>45)|(fight_remains<=20)|(!talent.ascendance.enabled&!talent.doom_winds.enabled&!talent.surging_totem.enabled))|!trinket.1.has_use_buff)
+actions.cooldowns+=/use_item,slot=trinket2,if=!variable.trinket2_is_weird&(((pet.surging_totem.active&cooldown.surging_totem.remains>45)|(fight_remains<=20)|(!talent.ascendance.enabled&!talent.doom_winds.enabled&!talent.surging_totem.enabled))|!trinket.2.has_use_buff)
 actions.cooldowns+=/use_item,name=font_of_venomous_rage,if=!buff.ascendance.up&((!trinket.1.has_use_buff&!trinket.2.has_use_buff)|time>=20)
 actions.cooldowns+=/potion,if=(buff.ascendance.up|buff.doom_winds.up|pet.surging_totem.active|(fight_remains%%300<=30)|(!talent.ascendance.enabled&!talent.doom_winds.enabled&!talent.surging_totem.enabled))
 actions.cooldowns+=/blood_fury,if=(buff.ascendance.up|buff.doom_winds.up|(fight_remains%%action.blood_fury.cooldown<=action.blood_fury.duration)|(!talent.ascendance.enabled&!talent.doom_winds.enabled&!talent.surging_totem.enabled))

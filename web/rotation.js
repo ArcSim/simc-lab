@@ -220,11 +220,13 @@
     if ((m = L.match(/^cooldown\.(\w+)\.remains$/))) {
       const to = ser(x.b);
       if (/^(\(?[\d.]+\*)?gcd(\.max)?\)?$/.test(to) || (v != null && v <= 2)) return less ? { kind: 'soon', list: [m[1]], icons: [] } : more ? { kind: 'say', text: `when ${nm(m[1])} is not ready yet`, icons: [], wait: m[1] } : raw();
+      // Its minute starts when it is placed, so far from ready means freshly placed.
+      if (more && m[1] === 'surging_totem' && v != null && v < 60) return say(`in the first ${n1(60 - v)} sec of Surging Totem`);
       if (v != null) return less ? say(`when ${nm(m[1])} is ready within ${n1(v)} sec`) : more ? say(`when ${nm(m[1])} is more than ${n1(v)} sec away`) : raw();
       if (/maelstrom_weapon/.test(to) && less) return { kind: 'say', text: `before the next ${nm(m[1])}`, icons: [], next: m[1] };
     }
     if (L === 'time' && v != null) return less ? say(`in the first ${n1(v)} sec`) : more ? say(`after the first ${n1(v)} sec`) : raw();
-    if (/^(fight_remains|target\.time_to_die)$/.test(L) && v != null) return less ? say(`in the last ${n1(v)} sec`) : more ? say(`until the last ${n1(v)} sec`) : raw();
+    if (/^(fight_remains|target\.time_to_die)$/.test(L) && v != null) return less ? say(`in the last ${n1(v)} sec of the fight`) : more ? say(`until the last ${n1(v)} sec of the fight`) : raw();
     if ((m = ser(x).match(/^\(\(time-action\.(\w+)\.last_used\)>=?([\d.]+)\)$/))) return say(`${m[2]} sec after the last ${nm(m[1])}`);
     if ((m = L.match(/^active_dot\.(\w+)$/)) && less) return say(`when a target misses ${nm(m[1])}`);
     return raw();

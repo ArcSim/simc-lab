@@ -129,7 +129,7 @@ function tipPos(ev) {
 }
 // The tabs that hold a setup to sim; the others only show something.
 const SIM_TABS = ['quick', 'compare', 'advanced'];
-const PW = /*PW*/{"gain":{"sb_st":{"ring":[4.649,21677.0],"plain":[3.121,14554.0]},"sb_aoe":{"ring":[3.842,69104.0],"plain":[2.964,53307.0]},"tt_st":{"ring":[4.083,17459.0],"plain":[4.352,18610.0]},"tt_aoe":{"ring":[3.94,61682.0],"plain":[3.884,60802.0]}},"early":3.1,"when":{"sb":{"ring":{"power_infusion":[1,111,221],"ascendance":[1,113,224]},"plain":{"power_infusion":[1,121,246],"ascendance":[1,112,222]}},"tt":{"ring":{"power_infusion":[7,130,252],"ascendance":[7,129,251]},"plain":{"power_infusion":[3,126,247],"ascendance":[7,128,251]}}}}/*PWEND*/;
+const PW = /*PW*/{"gain":{"sb_st":{"ring":[4.739,22107.0],"plain":[3.239,15112.0]},"sb_aoe":{"ring":[3.876,70232.0],"plain":[2.958,53604.0]},"tt_st":{"ring":[4.08,17481.0],"plain":[4.354,18657.0]},"tt_aoe":{"ring":[3.879,60912.0],"plain":[3.909,61387.0]}},"early":3.122,"when":{"sb":{"ring":{"power_infusion":[1,111,221],"ascendance":[1,111,220]},"plain":{"power_infusion":[1,121,246],"ascendance":[1,111,222]}},"tt":{"ring":{"power_infusion":[7,130,251],"ascendance":[6,129,250]},"plain":{"power_infusion":[3,125,247],"ascendance":[6,129,250]}}}}/*PWEND*/;
 // --- gear display: what a character wears, as the game's pictures with the game's tooltip. G = the built-in characters (design/gear/make_worn.py) ---
 const GSLOTS = [['head', 'Head'], ['neck', 'Neck'], ['shoulders', 'Shoulders'], ['back', 'Back'], ['chest', 'Chest'], ['wrists', 'Wrists'], ['hands', 'Hands'], ['waist', 'Waist'],
   ['legs', 'Legs'], ['feet', 'Feet'], ['finger1', 'Ring'], ['finger2', 'Ring'], ['trinket1', 'Trinket'], ['trinket2', 'Trinket'], ['main_hand', 'Main hand'], ['off_hand', 'Off hand']];
@@ -305,7 +305,7 @@ class Component extends DCLogic {
       gtip: t ? Object.assign({}, TIP_OFF, t, { show: true, style: s.tip.style }) : TIP_OFF };
   }
   set(p) { this.setState(p); }
-  // "What's Fixed" (board Y1, Arc Dec 17): data X from gen_fixes.py (canvas) or data/fixes.json (page).
+  // "SimC vs In-Game": data X from gen_fixes.py (canvas) or data/fixes.json (page).
   fixesVals() {
     const s = this.state, fixes0 = X.fixes || [];
     const TAG = { live: 'font-size: 12px; padding: 1px 8px; border: 1px solid #6B5A2A; color: #F2C14E', upstream: 'font-size: 12px; padding: 1px 8px; border: 1px solid #2C5F7A; color: #7FC4F5',
@@ -530,7 +530,7 @@ class Component extends DCLogic {
       card: 'grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; padding: 14px; text-align: left; color: inherit; background: ' + (dreOn ? '#211E17' : '#172133') + '; border: 1px solid ' + (dreOn ? '#B08A3E' : '#2D3D5C'),
       durs: dreDurList(dreOn, ptr && dreHere, (d) => this.set({ dre: d, dreDur: d }), (on, off) => (on ? SEG_ON : SEG_OFF) + '; white-space: nowrap' + (off ? '; color: #56657F' : '')) });
     const tierSeg = TIER_PICKS.map(([n, label]) => ({ label, on: s.tier === n && ptr, disabled: !ptr, style: s.tier === n && ptr ? SEG_ON : SEG_OFF, pick: () => this.set({ tier: n }) }));
-    const tabs = [['quick', 'Quick Sim'], ['compare', 'Compare'], ['advanced', 'Advanced'], ['rotation', 'Rotation'], ['pi', 'Power Infusion'], ['ptr', 'PTR Changes'], ['fixes', "What's Fixed"]].map(([id, label]) => {
+    const tabs = [['quick', 'Quick Sim'], ['compare', 'Compare'], ['advanced', 'Advanced'], ['rotation', 'Rotation'], ['pi', 'Power Infusion'], ['ptr', 'PTR Changes'], ['fixes', "SimC vs In-Game"]].map(([id, label]) => {
       const on = mode === id;
       return { label, on, style: 'padding: 8px clamp(10px, 3.2vw, 18px); font-weight: 600; ' + (on ? 'background: #1A3253; border: 1px solid #3FC9F2; border-bottom: none; color: #E6EDF8' : 'background: #172133; border: 1px solid #2D3D5C; border-bottom: none; color: #A9B8CD'),
         pick: () => { clearInterval(this.timer); this.set(Object.assign({ mode: id, screen: 'setup' }, SIM_TABS.includes(mode) ? { rotFrom: mode } : {}, id === 'rotation' && mode !== id ? { rotPick: '', rotCopied: '' } : {})); } };

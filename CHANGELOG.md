@@ -1,5 +1,28 @@
 # SimC Lab changelog
 
+## Dec 27, 2026
+
+- **Enhancement Guide**, for Stormbringer and Totemic:
+  - **Raid bosses:** every boss of The Worldcore we have advice for: which talents to load, what the boss does and when, and
+    whether to save Ascendance.
+  - **Mythic+:** how to play a key, from the pull to the next one: when to press Ascendance, when to save it, and what to do with
+    the last mob. Then all eight dungeons: how many targets a normal pull has, where the biggest pulls are, and which bosses take
+    more damage for a while.
+  - **Fabled Gear:** one order to get the pieces in, from real raid pulls and Season 3 keys, with what each piece adds in raid and in
+    Mythic+ and its second effect. Stormbringer: the ring moves up to second, its shield absorbs 9 to 17% of the damage you take in a key.
+  - **Fabled Gear:** switch between in game and sim numbers. A shield on each piece shows how much tankier it makes you.
+    The boxes to tick the pieces you have are gone.
+  - **Quirks** on the Overview, right under Gear in short: the odd things about each build that are good to know.
+  - **Links:** every box and every boss has a small link button. It copies a link that opens the guide right at that part.
+- **SimC Lab:** Totemic builds: Ascendance and on-use trinkets now go with Surging Totem, 1.2% more damage on raid bosses and 0.9% in
+  Mythic+. Ascendance also waits when adds come within 30 sec.
+- **SimC vs In-Game** is the new name of What's Fixed. Old links still work.
+- **SimC vs In-Game:** SimC fixed Stormflurry, Lightning Rod and Stormblast itself on Dec 26, so those three are greyed out now. The totals are
+  against SimC with its fixes in: Stormbringer +24.0% on one target and +22.0% on six, Totemic +4.8%.
+- **Fabled cloak:** it can proc on every target you hit now, as in the logs, so it is up more on packs. SimC still lets Lightning Rod
+  proc it, and leaves out Doom Winds, Tempest and the bolts thrown for you.
+- **SimC Lab:** the address follows the tab you are on, so you can share it as it is. A sim shared from its Timeline opens on the Timeline.
+
 ## Dec 26, 2026
 
 - **Enhancement Guide:** a page of its own on how to play Enhancement in 12.2, opened by the picture button at the top. The
