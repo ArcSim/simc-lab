@@ -1,5 +1,21 @@
 # SimC Lab changelog
 
+## Dec 27, 2026 (third update)
+
+- **SimC vs In-Game**, checked again with SimC of Dec 27:
+  - Two new cards for Season 3 trinkets. **Oblivion's Severed Claw** hits a lone target 3 times as hard in game, and not in SimC.
+    **Cosmic Communicator** does nothing in SimC when you press it.
+  - Fabled cloak, Hot Hand and Lightning Strikes have better log links. Each one now shows what its card says.
+  - The Fabled cloak card lists every hit that can proc it and every hit that cannot.
+  - Some cards had two lines that seemed to disagree. They are reworded: Ride the Lightning, Lightning Rod, Stormblast, Void Flames,
+    Elemental Infusion and Hot Hand.
+  - The gains are measured with today's builds. Totemic reads +5.6% on one target, it was +4.8%. Stormbringer reads +23.8% on one
+    target and +21.9% on six.
+- **Enhancement Guide:** Oblivion's Severed Claw is no longer a tie in trinket slot 2. On one target it is 0.7% behind the best for
+  Stormbringer and 0.5% for Totemic.
+- **SimC Lab:** Oblivion's Severed Claw hits a lone target 3 times as hard, as in the logs. It was 4 times.
+- **SimC Lab:** sims on live data now have SimC's own fixes to Stormflurry, Lightning Rod and Stormblast.
+
 ## Dec 27, 2026 (second update)
 
 - **Enhancement Guide:**
