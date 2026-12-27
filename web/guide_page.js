@@ -11,7 +11,7 @@
   const own = (t, page) => (t === 'tt' && /^(dw|ad)$/.test(page) ? 'totem' : t === 'sb' && page === 'totem' ? 'dw' : page);
   // The other sides of a page's corner switch, as they stand in the address.
   const SIDES = {
-    talents: { aoe: { m: 'aoe' }, class: { cls: true } }, rotation: { aoe: { m: 'aoe' } }, gear: { trinkets: { part: 'trinkets' }, gems: { part: 'gems' } },
+    talents: { aoe: { m: 'aoe' }, class: { cls: true } }, rotation: { aoe: { m: 'aoe' } }, gear: { trinkets: { part: 'trinkets' }, 'trinkets-aoe': { part: 'trinkets', m: 'aoe' }, gems: { part: 'gems' } },
     dw: { play: { half: 2 } }, ad: { play: { half: 2 } }, keys: { dungeons: { half: 2 } },
   };
   // A box is named by its title: "Why this order" is why-this-order.

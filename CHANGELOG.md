@@ -1,5 +1,15 @@
 # SimC Lab changelog
 
+## Dec 27, 2026 (second update)
+
+- **Enhancement Guide:**
+  - Trinkets now show slot 1 and slot 2, each with the best one and what every other option costs you.
+  - How to get Critical Strike out of Cosmic Communicator: jump 2 times right after you press it.
+  - Every item has a button that opens it on Wowhead.
+  - The talent table now says ST Build and AoE Build.
+  - Common mistakes now come from what players really do in test realm logs. Holding Ascendance in Mythic+ is no longer called a mistake.
+  - Raid bosses and Mythic+ now come after the in-depth pages.
+
 ## Dec 27, 2026
 
 - **Enhancement Guide**, for Stormbringer and Totemic:

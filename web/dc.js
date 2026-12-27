@@ -29,7 +29,8 @@
   let touchAt = 0, byTouch = false, press = null, tipEl = null;
   const touched = () => Date.now() - touchAt < 800;
   const closeTips = () => { let n = 0; for (const c of comps) if (c.state.tip) { c.setState({ tip: null }); n++; } return n; };
-  function hoverEl(t) { let e = t && t.nodeType === 1 ? t : t && t.parentElement; while (e && !(e.__h && typeof e.__h.mouseenter === 'function')) e = e.parentElement; return e || null; }
+  // A link inside something with a tooltip is its own: tapping or holding it is about the link.
+  function hoverEl(t) { let e = t && t.nodeType === 1 ? t : t && t.parentElement; while (e && !(e.__h && typeof e.__h.mouseenter === 'function')) e = e.matches('a[href]') ? null : e.parentElement; return e || null; }
   function openTip(p) {
     if (!document.contains(p.el) || typeof p.el.__h.mouseenter !== 'function') return;
     tipEl = p.el;
