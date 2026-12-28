@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-wasm="../build-wasm-pub" data-raw="1">
+<html lang="en" data-wasm="../build-wasm-pub" data-raw="1" data-specs="../build-wasm-specs">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -41,6 +41,7 @@ button{touch-action:manipulation}
 .strip{display:grid;grid-template-columns:repeat(16,34px);gap:4px}
 .si{display:flex;flex-direction:column;align-items:center;gap:1px;color:#A9B8CD;font-size:12px;line-height:15px;min-height:50px}
 @media (max-width:899px){.bt.twice{display:none}}
+@media (max-width:699px){.abr{grid-template-columns:26px minmax(0,1fr) auto!important;gap:3px 10px!important}.abr>:first-child{grid-row:1/3}.abr>.abb{grid-area:2/2/3/4;height:5px!important}}
 @media (max-width:699px){.bt{flex:1 1 100%!important}.gfold .more{display:none}#imp{height:120px}}
 @container (max-width:1000px){.list4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @container (max-width:559px){.list4{grid-template-columns:minmax(0,1fr)}}

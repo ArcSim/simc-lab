@@ -1,5 +1,23 @@
 # SimC Lab changelog
 
+## Dec 28, 2026
+
+- **SimC Lab is for 12.2 builds and on**, and it now follows the spec you paste:
+  - Paste any spec other than Enhancement and everything made for Enhancement is gone: the switches, the builds, the talent editor and the
+    tabs. It runs on SimC Lab's engine, and one line says whether your spec has spell fixes.
+  - Your own rotation and gear go into the sim exactly as you pasted them.
+  - Compare then compares every actor in your input.
+  - Paste an Enhancement character again and all of it is back, with your switches as you left them.
+- **Spell fixes for 13 more specs** on 12.2 data: Elemental, Affliction, Demonology, Arcane, Fire, Frost Mage, Shadow, Retribution, Havoc, Devourer,
+  Arms, Subtlety and Beast Mastery. The first sim of one of them loads a second engine, about 15 MB, once.
+- **Talents made for live** now run on Live data by themselves, with one line that says so, instead of stopping with an error.
+- An Enhancement character with **Cosmic Communicator** and no stat picked in its text now takes Critical Strike, as the Guide says.
+- Real icons for every class's abilities, in the result and on the timeline.
+- On a phone, the bars under Top Abilities are long enough to compare.
+- **SimC's own changes up to Dec 28** are in, for every spec. Enhancement's numbers stay the same.
+- **Enhancement Guide:** the Stormbringer openers now say which Lava Lash uses Arc Discharge.
+- **SimC vs In-Game:** the note on the Arc Discharge card is easier to read.
+
 ## Dec 27, 2026 (third update)
 
 - **SimC vs In-Game**, checked again with SimC of Dec 27:

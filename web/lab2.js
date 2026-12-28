@@ -6,6 +6,10 @@
 // fails (the dev page, storage full), the link carries the setup and the result in the URL hash instead.
 
 const WASM_DIR = document.documentElement.dataset.wasm || 'wasm';
+// The engine with the other specs' spell fixes, loaded only by a sim that runs on it. A copy of the page without one runs everything on the first.
+const SPEC_WASM = document.documentElement.dataset.specs || '';
+let SPEC_SIMC = document.documentElement.dataset.specsSimc || '';
+const SPEC_WV = document.documentElement.dataset.sv ? '&v=' + encodeURIComponent(document.documentElement.dataset.sv) : '';
 const RAW = document.documentElement.dataset.raw === '1' ? '&raw=1' : '';
 let SIMC = document.documentElement.dataset.simc || '';
 // The hosted page names its build (make_dist), so a newer deploy can offer a reload; the dev page has none and never asks.
@@ -77,14 +81,35 @@ const wearId = (x) => (x === 's2' || x === 's3' ? x : '');
 const gearId = (x) => (/^s[1-9]\d?$/.test(String(x || '')) && x !== 's2' ? String(x) : '');
 // Player options act on the actor above them, so with several actors in one input (Advanced) the switch and set lines
 // close EVERY actor's block, not only the last one. One actor: the lines simply follow it, as always.
+// extra: the lines, or what each actor gets (its place in the input => lines).
 const ACTOR_LINE = /^[ \t]*(shaman|warrior|paladin|hunter|rogue|priest|deathknight|death_knight|mage|warlock|monk|druid|demonhunter|demon_hunter|evoker|copy)[ \t]*=/;
 const withEach = (text, extra) => {
-  const lines = String(text).trimEnd().split('\n'), starts = [];
+  const lines = String(text).trimEnd().split('\n'), starts = [], of = (i) => (typeof extra === 'function' ? extra(i) : extra);
   lines.forEach((l, i) => { if (ACTOR_LINE.test(l)) starts.push(i); });
-  if (starts.length < 2 || !extra.length) return lines.join('\n') + '\n' + extra.join('\n');
+  const last = of(Math.max(0, starts.length - 1));
+  if (starts.length < 2) return lines.join('\n') + '\n' + last.join('\n');
   const out = [];
-  lines.forEach((l, i) => { if (i !== starts[0] && starts.includes(i)) out.push(...extra, ''); out.push(l); });
-  return out.join('\n') + '\n' + extra.join('\n');
+  lines.forEach((l, i) => { const k = starts.indexOf(i); if (k > 0) { const mine = of(k - 1); if (mine.length) out.push(...mine, ''); } out.push(l); });
+  return out.join('\n') + '\n' + last.join('\n');
+};
+// The class and spec every actor of an input states: its class line, its spec line, and the spec number in its talent string. A copy is what it copies.
+const actorsIn = (text) => {
+  const out = [];
+  for (const l of String(text || '').split('\n')) {
+    const a = l.match(ACTOR_LINE);
+    if (a) {
+      const [name, from] = l.slice(l.indexOf('=') + 1).split(',').map((x) => x.trim().replace(/^"|"$/g, '')), src = a[1] === 'copy' ? out.find((x) => x.name === from) || out[0] || {} : { cls: a[1].replace('_', '') };
+      out.push({ name, cls: src.cls || '', spec: src.spec || '', id: src.id || 0, trinkets: Object.assign({}, src.trinkets), stat: !!src.stat });
+      continue;
+    }
+    const me = out[out.length - 1], spec = me && l.match(/^[ \t]*spec[ \t]*=[ \t]*"?([A-Za-z_]+)/), tal = me && !spec && l.match(/^[ \t]*talents[ \t]*=[ \t]*([A-Za-z0-9+/]+)/);
+    if (spec) me.spec = spec[1].toLowerCase();
+    if (tal) me.id = specId(tal[1]);
+    const tr = me && l.match(/^[ \t]*(trinket[12])[ \t]*=(.*)/);
+    if (tr) me.trinkets[tr[1]] = /(^|,)id=282516(,|$)/.test(tr[2].trim());
+    if (me && /^[ \t]*midnight\.cosmic_communicator_stat[ \t]*=/.test(l)) me.stat = true;
+  }
+  return out;
 };
 // The first character of an input, without the actors under it: the one Compare puts its builds on.
 const firstActor = (text) => {
@@ -93,8 +118,7 @@ const firstActor = (text) => {
 };
 // An Advanced input's actors are whatever it says: named as simc names them, with the page's switches.
 // The DRE switch reaches only the actors that talent DRE (dre: the set of their names).
-const advActors = (names, ran, dre) => names.map((name) => ({ name, build: '', src: 'adv', dw: ran.dw, ad: ran.ad, tier: ran.tier || 0, dre: dre && dre.has(name) ? ran.dre || 0 : 0 }));
-const DW_OFF = ['shaman.asc_dw_rise=0', 'shaman.asc_dw_proc_duration=10'], AD_OFF = ['shaman.ad_122=0'];
+const advActors = (names, ran, dre) => names.map((name) => Object.assign({ name, build: '', src: 'adv', tier: ran.tier || 0, dre: dre && dre.has(name) ? ran.dre || 0 : 0 }, Object.fromEntries((ran.keys || ['dw', 'ad']).map((k) => [k, ran[k]]))));
 // 12.2 tier set: Season 3 pieces take the place of the Season 2 set (five tier slots, the two sets never stack).
 // Season 3 2pc leaves room for Season 2 2pc; Season 3 4pc leaves none.
 const TIER_LINES = { 2: ['set_bonus=midnight_season_2_4pc=0', 'set_bonus=midnight_season_3_2pc=1'],
@@ -133,14 +157,21 @@ const FIGHTS = { Patchwerk: 'Patchwerk', DungeonSlice: 'Dungeon slice', HecticAd
 const SLOTS = ['head', 'neck', 'shoulders', 'back', 'chest', 'wrists', 'hands', 'waist', 'legs', 'feet', 'finger1', 'finger2', 'trinket1', 'trinket2', 'main_hand', 'off_hand'];
 const SMALL = new Set(['of', 'the', 'a', 'an', 'and', 'in', 'on']);
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+// A talent string starts with its version (8 bits) and its spec's number (16 bits), six bits to a character.
+const specId = (str) => { let v = 0; for (let i = 0; i < 4; i++) v += Math.max(0, B64.indexOf(str[i] || 'A')) * 2 ** (6 * i); return Math.floor(v / 256) % 65536; };
+// What simc says of an actor it has no damage sim for.
+const NO_SIM = /(is|are) not currently supported|isn't supported yet/;
+// Why an input runs on live data although 12.2 is picked.
+const LIVE_WHY = { talents: 'These talents are for live, so it runs on Live data.', rotation: 'This rotation is for live, so it runs on Live data.', input: 'SimC cannot read this on 12.2 data, so it runs on Live data.' };
+const CLASS_NAMES = { deathknight: 'Death Knight', demonhunter: 'Demon Hunter' };
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
 const pretty = (s) => s.split('_').map((w, i) => (i && SMALL.has(w) ? w : w.charAt(0).toUpperCase() + w.slice(1))).join(' ');
 const SEG_ON = 'background: #1A3253; border: 1px solid #5B9DF0; color: #E6EDF8; padding: 6px 12px; min-height: 36px';
 const SEG_OFF = 'background: #1A2539; border: 1px solid #2D3D5C; color: #A9B8CD; padding: 6px 12px; min-height: 36px';
 
-function runSim(profileText, args, outputs, onProgress) {
+function runSim(profileText, args, outputs, onProgress, engine) {
   return new Promise((resolve) => {
-    const w = new Worker(`sim_worker.js?wasm=${encodeURIComponent(WASM_DIR)}${RAW}${WV}`);
+    const w = new Worker(`sim_worker.js?wasm=${encodeURIComponent(engine === 'specs' ? SPEC_WASM : WASM_DIR)}${RAW}${engine === 'specs' ? SPEC_WV : WV}`);
     w.onmessage = (ev) => { const m = ev.data; if (m.type === 'progress') { if (onProgress) onProgress(m); return; } w.terminate(); resolve(m); };
     w.onerror = (e) => { w.terminate(); resolve({ rc: 'worker error: ' + (e.message || e), files: {}, stderr: [] }); };
     w.postMessage({ id: 1, profileText, args, outputs });
@@ -148,10 +179,12 @@ function runSim(profileText, args, outputs, onProgress) {
 }
 // A look at an input: simc reads it, fights one second and stops. Whatever would make that long, or write other files, is left out.
 const NOT_READ = /^[ \t]*(profileset\b|raid_events|fight_style|output|html|json2?|report_\w+|log|debug|save\w*|calculate_scale_factors|dps_plot\w*|reforge_plot\w*)[^=]*=/;
+const realPlayers = (ps) => { const own = ps.filter((p) => p.specialization !== 'Unknown'); return own.length ? own : ps; };
 const errorsOf = (r) => (r.stderr || []).filter((l) => /error|unknown option|could not|invalid/i.test(l) && !/^Trivial/.test(l));
 
-function abilities(p, top = 8) {
-  const MELEE_ROW = { main_hand: 'Melee (main hand)', off_hand: 'Melee (off hand)', offhand: 'Melee (off hand)' };
+// pets: the spell whose picture a pet's own melee takes, by a part of the pet's name (SPECS).
+function abilities(p, top = 8, pets) {
+  const MELEE_ROW = { main_hand: 'Melee (main hand)', off_hand: 'Melee (off hand)', offhand: 'Melee (off hand)', auto_attack_mh: 'Melee (main hand)', auto_attack_oh: 'Melee (off hand)', auto_attack: 'Auto Attack', melee: 'Auto Attack', cat_melee: 'Auto Attack', bear_melee: 'Auto Attack' };
   const out = new Map(), ids = new Map();
   const add = (k, v, id) => { out.set(k, (out.get(k) || 0) + v); if (!ids.has(k)) ids.set(k, id); };
   // A parent action (Stormstrike, Thorim's Invocation) often deals nothing itself: its hits are child rows, grouped under it as in simc's own report.
@@ -159,14 +192,15 @@ function abilities(p, top = 8) {
   const total = (p.collected_data && p.collected_data.dps && p.collected_data.dps.mean) || 0;
   const own = (s, pet) => (s.type !== 'damage' ? 0 : pet ? (s.portion_amount || 0) * total : s.portion_aps ? s.portion_aps.mean : 0);
   const dps = (s, pet) => own(s, pet) + (s.children || []).reduce((a, c) => a + dps(c, pet), 0);
-  // simc names the shaman's auto attacks "Main Hand" and "Off-Hand" (main_hand, offhand); neither is a spell.
-  for (const s of p.stats || []) { const v = dps(s); if (v > 0) add(s.spell_name || MELEE_ROW[s.name] || pretty(s.name), v, MELEE_ROW[s.name] ? 6603 : s.id); }
+  // simc names auto attacks by hand or by form (main_hand, auto_attack_mh, cat_melee); none is a spell. Another action without a spell takes the picture of its biggest part.
+  const idOf = (s) => (MELEE_ROW[s.name] ? 6603 : s.id > 2 ? s.id : (s.children || []).reduce((a, c) => (dps(c) > a[0] ? [dps(c), idOf(c)] : a), [0, 0])[1]);
+  for (const s of p.stats || []) { const v = dps(s); if (v > 0) add(s.spell_name || MELEE_ROW[s.name] || pretty(s.name), v, idOf(s)); }
   for (const [pet, stats] of Object.entries(p.stats_pets || {})) {
     const dmg = stats.map((s) => [s, dps(s, true)]).filter(([, v]) => v > 0);
     const best = dmg.reduce((a, b) => (!a || b[1] > a[1] ? b : a), null);
-    // A pet's own melee carries no spell id (0, 1, 2): a Feral Spirit wolf shows Feral Spirit, other pets Auto Attack.
-    const pid = best && best[0].id;
-    const id = pid > 2 ? pid : /wolf/.test(pet) ? 469314 : 6603;
+    // A pet's own melee carries no spell id (0, 1, 2): the spec's own pets show the spell that brings them, others Auto Attack.
+    const pid = best && best[0].id, own = Object.keys(pets || {}).find((k) => pet.includes(k));
+    const id = pid > 2 ? pid : own ? pets[own] : 6603;
     for (const [, v] of dmg) add(pretty(pet) + ' (pet)', v, id);
   }
   return [...out.entries()].sort((a, b) => b[1] - a[1]).slice(0, top).map(([k, v]) => [k, v, ids.get(k) || 0]);
@@ -261,13 +295,16 @@ function copyWhenReady(urlP) {
 (async () => {
   // The dev page reads the engine commit next to the wasm; the deploy copy carries it on <html data-simc>.
   if (!SIMC) SIMC = await fetch(WASM_DIR + '/SIMC_COMMIT').then((r) => (r.ok ? r.text() : '')).then((t) => (t ? 'arc-dw-rise ' + t.trim().slice(0, 9) + ' (dev)' : 'dev build')).catch(() => 'dev build');
+  if (SPEC_WASM && !SPEC_SIMC) SPEC_SIMC = await fetch(SPEC_WASM + '/SIMC_COMMIT').then((r) => r.text()).then((t) => 'arc-all-specs ' + t.trim().slice(0, 9) + ' (dev)').catch(() => 'arc-all-specs (dev)');
   const T = await (await fetch('data/enh_tree.json')).json();
   T.commit = SIMC.replace(/^arc-dw-rise /, '');
   const P = { char: {}, text: {} };
   // Real icons (extracted from the game install) and tooltips (resolved from simc's 12.2 data).
-  const [icons, tips, tlIcons, builds122, gearData, worn] = await Promise.all([fetch('data/icons.json').then((r) => r.json()), fetch('data/tooltips.json').then((r) => r.json()), fetch('data/tl_icons.json').then((r) => r.json()),
+  const [icons, tips, tlIcons, builds122, gearData, worn, specIcons] = await Promise.all([fetch('data/icons.json').then((r) => r.json()), fetch('data/tooltips.json').then((r) => r.json()), fetch('data/tl_icons.json').then((r) => r.json()),
     fetch('data/builds.json').then((r) => r.json()).catch(() => ({ builds: [] })), fetch('data/gear.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
-    fetch('data/worn.json').then((r) => r.json()).catch(() => ({ chars: {}, items: {}, sets: {} }))]);
+    fetch('data/worn.json').then((r) => r.json()).catch(() => ({ chars: {}, items: {}, sets: {} })),
+    // Pictures of every other spec's spells.
+    fetch('data/spec_icons.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}))]);
   // The gear sets a build can wear besides its profile's own (data from design/gear/import_gear.mjs).
   const gearSets = gearData.sets || [], cards = (builds122.builds || []).map((b) => {
     const own = gearSets.filter((g) => g.builds[b.id]).map(({ id, label, tier }) => ({ id, label, tier }));
@@ -282,16 +319,37 @@ function copyWhenReady(urlP) {
   const ptrData = await fetch('data/ptr.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
   // Recorded presses of the Rotation tab's builds (design/rotation/gen_rotation.mjs).
   const rotData = await fetch('data/rotation.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
-  const tlMap = Object.assign({}, icons.spell, tlIcons);
+  const tlMap = Object.assign({}, specIcons, icons.spell, tlIcons);
   const tlIcon = (id) => (tlMap[id] ? 'icons/' + tlMap[id] + '.jpg' : '');
   const files = {};
-  for (const fd of new Set([...Object.values(icons.spell), ...Object.values(icons.entry)])) files[fd] = 'icons/' + fd + '.jpg';
+  for (const fd of new Set([...Object.values(specIcons), ...Object.values(icons.spell), ...Object.values(icons.entry)])) files[fd] = 'icons/' + fd + '.jpg';
   for (const f of fixes.fixes || []) files[f.fd] = 'icons/' + f.fd + '.jpg';
   for (const fd of ptrData.icons || []) files[fd] = 'icons/' + fd + '.jpg';
   for (const [, fd] of Object.values(ROT.BUFF)) files[fd] = 'icons/' + fd + '.jpg';
   for (const [, , fd] of Object.values(ROT.SPELL).concat(Object.values(ROT.OTHER), Object.values(ROT.POTION))) files[fd] = 'icons/' + fd + '.jpg';
-  const lib = window.makeBoard(T, P, { files, spell: icons.spell, entry: icons.entry, tips }, cards, fixes, ptrData, worn);
-  const { BY_ID, maxRank } = lib;
+  const lib = window.makeBoard(T, P, { files, spell: Object.assign({}, specIcons, icons.spell), entry: icons.entry, tips }, cards, fixes, ptrData, worn);
+  const { BY_ID, maxRank, SPECS, PLAIN } = lib;
+  // The entry of an actor (actorsIn), and of an input: its first actor's. No actor at all is the page as it opens.
+  const entryOf = (a) => Object.assign({}, PLAIN, SPECS.find((e) => e.cls === a.cls && (a.spec ? e.spec.includes(a.spec) : a.id ? e.id === a.id : e === SPECS[0])));
+  // Which engine an input runs on: the one with the other specs' fixes only on 12.2 data, for a spec that has some, and never with an actor nobody checked it for.
+  const engineOf = (text, ptr) => { const all = specIn(text).actors.map(entryOf); return ptr && SPEC_WASM && all.some((e) => e.engine === 'specs') && all.every((e) => e.engine === 'specs' || e.id === SPECS[0].id) ? 'specs' : ''; };
+  const known = new Map();
+  const specIn = (text) => {
+    const t = String(text || '');
+    if (!known.has(t)) { if (known.size > 30) known.clear(); const a = actorsIn(t); known.set(t, { entry: a.length ? entryOf(a[0]) : Object.assign({}, PLAIN, SPECS[0]), first: a[0] || null, actors: a }); }
+    return known.get(t);
+  };
+  // As simc writes it: Beast Mastery Hunter.
+  const specName = (text) => { const a = specIn(text).first; return a ? [a.spec && pretty(a.spec), CLASS_NAMES[a.cls] || pretty(a.cls)].filter(Boolean).join(' ') : SPECS[0].name; };
+  // The stat for an actor's Cosmic Communicator, where its entry has one and the input names none.
+  const communicator = (a) => { const stat = a && entryOf(a).communicator; return stat && !a.stat && (a.trinkets.trinket1 || a.trinkets.trinket2) ? ['midnight.cosmic_communicator_stat=' + stat] : []; };
+  // Live data has no Season 3 set. Only an actor whose set the page picks loses those lines, any other keeps its text as it is.
+  const onData = (text, ptr) => {
+    if (ptr) return text;
+    const all = specIn(text).actors, parts = [[]];
+    for (const l of String(text).split('\n')) { if (ACTOR_LINE.test(l)) parts.push([]); parts[parts.length - 1].push(l); }
+    return parts.map((p, i) => { const t = p.join('\n') + (p.length && i < parts.length - 1 ? '\n' : ''), a = all[Math.max(0, i - 1)]; return !a || entryOf(a).tier ? forData(t, false) : t; }).join('');
+  };
   // Every build card's profile (its own talents and APL, set lines out), so a Compare actor sims its own build.
   // Kept by file: a card can have another one on some set (SET_FILES).
   const PRESET_TEXT = {};
@@ -314,15 +372,18 @@ function copyWhenReady(urlP) {
   // The actors of an input as simc reads it, each with what it wears when gear is asked for.
   async function lookAt(text, ptr, gear) {
     const args = [...(ptr ? ['ptr=1'] : []), '@profile', 'iterations=1', 'threads=1', 'max_time=1', 'json2=/check.json', ...(gear ? ['debug=1', 'output=/check.txt'] : [])];
-    const read = forData(text, ptr).split('\n').filter((l) => !NOT_READ.test(l)).join('\n');
+    const read = onData(text, ptr).split('\n').filter((l) => !NOT_READ.test(l)).join('\n');
     const [r, pool] = await Promise.all([runSim(read, args, gear ? ['/check.json', '/check.txt'] : ['/check.json']), gear ? itemTable() : null]);
     let players;
-    try { players = JSON.parse(r.files['/check.json']).sim.players; } catch { throw new Error(errorsOf(r).slice(-3).join(' ')); }
+    const none = (r.stderr || []).some((l) => NO_SIM.test(l));
+    // The helpers simc puts beside an Augmentation Evoker have no spec.
+    try { players = realPlayers(JSON.parse(r.files['/check.json']).sim.players); } catch { throw Object.assign(new Error(errorsOf(r).slice(-3).join(' ')), { none }); }
+    if (none && players.length < 2) throw Object.assign(new Error('not supported'), { none });
     const worn = gear ? window.SimcGear.readGear(r.files['/check.txt'] || '', players, pool) : [];
     return players.map((p, i) => {
       // The hero tree is in the talents: a one-second fight is too short to see its spells.
       const taken = p.talents ? decode(p.talents) : null, hero = taken ? (T.heroNames || {})[lib.heroSubOf(taken)] || '' : '';
-      return Object.assign({}, worn[i], { name: p.name, hero, talents: p.talents || '', level: p.level, race: p.race, line: [p.specialization, p.race.charAt(0).toUpperCase() + p.race.slice(1), 'Level ' + p.level, hero].filter(Boolean).join(' · ') });
+      return Object.assign({}, worn[i], { name: p.name, hero, talents: p.talents || '', level: p.level, race: p.race, line: [p.specialization, pretty(p.race), 'Level ' + p.level, hero].filter(Boolean).join(' · ') });
     });
   }
 
@@ -332,7 +393,8 @@ function copyWhenReady(urlP) {
     let pos = 0;
     const take = (n) => { let v = 0; for (let i = 0; i < n; i++) v |= (bits[pos + i] || 0) << i; pos += n; return v; };
     take(8); const spec = take(16); take(128);
-    if (spec !== 263) return null;
+    // The one tree the page has (data/enh_tree.json).
+    if (spec !== SPECS[0].id) return null;
     const out = {};
     for (const id of T.order) {
       if (pos >= bits.length) break;
@@ -397,6 +459,7 @@ function copyWhenReady(urlP) {
     // pasted profile or Advanced input that takes it, a Compare talent actor that takes it.
     dreOk(id) {
       const s = this.state;
+      if (!this.spec().dre) return false;
       if (this.simMode() === 'advanced') return hasDre(s.advText ?? this.inputText());
       if (s.qTal && this.simMode() === 'quick' && id === s.profile) return takesDre(decode(s.qTal));
       return !!DRE_BUILDS[id] || (id === 'paste' && hasDre(s.profileText));
@@ -409,7 +472,30 @@ function copyWhenReady(urlP) {
     }
     profile() { return this.state.profile; }
     // The setup tab in use, or the one the player came from.
-    simMode() { const m = this.mode(); return SIM_TABS.includes(m) ? m : this.state.rotFrom || 'quick'; }
+    simMode() { const m = super.mode(); return SIM_TABS.includes(m) ? m : this.state.rotFrom || 'quick'; }
+    // A tab the loaded spec does not have gives way to the setup it was opened from.
+    mode() { const m = super.mode(); return SIM_TABS.includes(m) || this.spec().tabs.includes(m) ? m : this.simMode(); }
+    // The input the page is about: the loaded one, in Advanced the one in its box. Its first actor picks the entry.
+    shownText() { const s = this.state; return this.simMode() === 'advanced' && s.advText != null ? s.advText : s.profileText; }
+    spec() { return specIn(this.shownText()).entry; }
+    // An input only live data can read runs there, whatever is picked. What the player picked stays as it is for the next input.
+    liveWhy() { const s = this.state, t = this.shownText(), why = s.data === 'ptr' && this.liveOnly && this.liveOnly.get(t); return why && !(why === 'talents' && s.qTal && t === s.profileText) ? why : ''; }
+    now() { return this.liveWhy() ? Object.assign({}, this.state, { data: 'live' }) : this.state; }
+    // Reads an input on the picked data. What 12.2 data cannot read may be made for live: then live data reads it, and it runs there.
+    async readInput(text, gear) {
+      const ptr = this.state.data === 'ptr';
+      this.liveOnly = this.liveOnly || new Map();
+      try { const got = await lookAt(text, ptr, gear); if (ptr) this.liveOnly.delete(text); return got; } catch (e) {
+        if (!ptr || e.none) throw e;
+        let got;
+        try { got = await lookAt(text, false, gear); } catch { throw e; }
+        if (this.liveOnly.size > 30) this.liveOnly.clear();
+        this.liveOnly.set(text, /Action '|Invalid variable/.test(e.message) ? 'rotation' : /Hash '|\bnode\b|talent/i.test(e.message) ? 'talents' : 'input');
+        return got;
+      }
+    }
+    // Why an input cannot be read, in plain words where simc has no sim for its spec at all.
+    sayWhy(e, text) { return e.none ? 'SimC has no damage sim for ' + specName(text) : e.message; }
     buildVer() { return this.state.tier || 0; }
     buildGear() { return this.state.gear || 's2'; }
     ownGear() { return this.state.profile === 'paste' && !!this.state.profileText.trim(); }
@@ -417,8 +503,8 @@ function copyWhenReady(urlP) {
     // A gear box with nothing to show says why, also when it is shut.
     gearTrouble() {
       const s = this.state, a = this.adv;
-      if (this.mode() === 'advanced' && s.advText != null) return a && a.actors.length ? '' : a && a.note && !/^Reading/.test(a.note) ? 'SimC could not read this input' : 'Reading the input...';
-      return !this.ownGear() ? '' : s.charErr ? 'SimC could not read this profile' : s.checking && !(P.char.cur && P.char.cur.name) ? 'Reading the profile...' : '';
+      if (this.mode() === 'advanced' && s.advText != null) return a && a.actors.length ? '' : a && a.none ? a.note : a && a.note && !/^Reading/.test(a.note) ? 'SimC could not read this input' : 'Reading the input...';
+      return !this.ownGear() ? '' : s.charNone ? s.charErr : s.charErr ? 'SimC could not read this profile' : s.checking && !(P.char.cur && P.char.cur.name) ? 'Reading the profile...' : '';
     }
     // An edited Advanced input says who wears what.
     advActors() { return this.state.advText == null ? null : this.adv || { note: 'Reading the input...', actors: [] }; }
@@ -483,7 +569,8 @@ function copyWhenReady(urlP) {
       this.setState(Object.assign({}, q, { profileText: text }));
       this.check(text);
     }
-    actors() { return this.state.actors || lib.BUILD_ACTORS; }
+    // Without builds of ours Compare is the pasted input's own actors.
+    actors() { return this.spec().builds ? this.state.actors || lib.BUILD_ACTORS : this.ownActors().map((x) => ({ name: x.name, build: '', src: 'own', tier: 0 })); }
     // The page opens on the best single-target build of the reference runs on the default set.
     loadTop() { const t = lib.topST(); return this.loadDefault(t ? t.id : 'sb', t ? t.ver : undefined); }
     componentDidMount() {
@@ -503,7 +590,7 @@ function copyWhenReady(urlP) {
         // A link opened in a tab that already shows the page.
         window.addEventListener('hashchange', () => {
           const r = location.hash.match(/^#rotation=([\w-]+)$/), q = this.quickLink();
-          if (r) this.loadRotation(r[1]); else if (q) this.loadQuick(q); else if (location.hash === '#guide') { history.replaceState(null, '', location.pathname + location.search); this.toGuide(''); } else if (TABS.includes(location.hash.slice(1))) this.setState({ mode: location.hash.slice(1), screen: 'setup' }); else this.openRotation();
+          if (r) this.loadRotation(r[1]); else if (q) this.loadQuick(q); else if (location.hash === '#guide') { history.replaceState(null, '', location.pathname + location.search); this.toGuide(''); } else if (TABS.includes(location.hash.slice(1))) { this.forTab(location.hash.slice(1)); this.setState({ mode: location.hash.slice(1), screen: 'setup' }); } else this.openRotation();
         });
         // Back from the guide to a page the browser had put aside whole: it still has its setup, the kept copy is old by the next load.
         window.addEventListener('pageshow', (e) => { if (e.persisted) takeKept(); });
@@ -512,6 +599,8 @@ function copyWhenReady(urlP) {
       // The guide's one picture is fetched ahead, so its page never opens with empty squares.
       presetsReady.then(() => { new Image().src = 'icons/guide.jpg'; });
     }
+    // A link to a tab the loaded spec does not have still opens it, on the page's own build.
+    forTab(tab) { if (!SIM_TABS.includes(tab) && !this.spec().tabs.includes(tab)) { this.setState({ rotFrom: 'quick', advText: null }); this.loadTop(); } }
     // The guide is a page of its own: the setup, or the result on screen, waits in this tab for the way back.
     async toGuide(hash) {
       await this.keep();
@@ -531,6 +620,7 @@ function copyWhenReady(urlP) {
       const m = location.hash.match(/^#rotation(?:-([a-z-]+))?$/);
       if (!m) return;
       const c = ROT_CARDS.find((x) => x[5] === m[1]), mode = this.mode();
+      this.forTab('rotation');
       this.setState(Object.assign({ mode: 'rotation', screen: 'setup', rotPick: c ? c[0] : '', rotCopied: '' }, SIM_TABS.includes(mode) ? { rotFrom: mode } : {}));
     }
     // #rotation=<setup> carries someone's own setup; the tab measures its rotation here.
@@ -578,17 +668,18 @@ function copyWhenReady(urlP) {
     async loadShared(code, kept, tab) {
       let p = null;
       try { p = clean(await unpack(code), kept); } catch { p = null; }
-      if (!p) { this.loadTop(); return; }
+      if (!p || (tab && !SIM_TABS.includes(tab) && !specIn(p.m === 'advanced' && p.x != null ? p.x : DEFAULTS[p.p] ? '' : p.p).entry.tabs.includes(tab))) { this.loadTop(); return; }
       if (tab) { delete p.r; this.setState({ rotFrom: p.m }); }
       await this.showShared(p, {}, tab);
     }
     // Restore the setup, read the profile, then show the result the link carries.
     async showShared(p, stored, tab) {
-      const own = !DEFAULTS[p.p], custom = (p.c || []).map(([id, label, str]) => ({ id, label, taken: decode(str) })).filter((b) => b.taken);
+      // A switch the shared spec does not have says nothing: it stays on for the next character.
+      const own = !DEFAULTS[p.p], entry = specIn(p.m === 'advanced' && p.x != null ? p.x : own ? p.p : '').entry, onIn = (key) => !!p[key] || !entry.switches.some((x) => x.key === key), custom = (p.c || []).map(([id, label, str]) => ({ id, label, taken: decode(str) })).filter((b) => b.taken);
       const actors = (p.a || []).map(([name, build, dw, ad, tier, card, dre, gear]) => Object.assign({ name, build, dw: !!dw, ad: !!ad, tier: tier || 0 }, card && DEFAULTS[build] ? { src: 'build' } : {},
         dre ? { dre, dreDur: dre } : {}, own ? { wear: wearId(gear) || undefined, gear: card && gearId(lib.gearFor(build, tier || 0)) ? lib.gearFor(build, tier || 0) : undefined } : gear ? { gear } : {}));
-      this.setState({ mode: tab || p.m, data: p.d, targets: p.t, iters: p.i, fight: p.f, dw: !!p.dw, ad: !!p.ad, tier: p.tr || 0, gear: own ? 's2' : p.g || 's2', wear: own ? p.g || '' : '', ownAt: 0, gearOpen: {}, gearShut: {}, dre: p.dre || 0, dreDur: p.dre || this.state.dreDur || 6,
-        custom, names: p.n || {}, actors: actors.length ? actors : null });
+      this.setState({ mode: tab || p.m, data: p.d, targets: p.t, iters: p.i, fight: p.f, dw: onIn('dw'), ad: onIn('ad'), tier: p.tr || 0, gear: own ? 's2' : p.g || 's2', wear: own ? p.g || '' : '', ownAt: 0, gearOpen: {}, gearShut: {}, dre: p.dre || 0, dreDur: p.dre || this.state.dreDur || 6,
+        custom, names: p.n || {}, actors: actors.length && entry.builds ? actors : null });
       let text = String(p.p || '');
       if (DEFAULTS[p.p]) { text = inGear(await readPreset(p.p, p.tr), p.p, gearIn(p.p, { data: p.d, gear: p.g })); P.text[p.p] = text.split('\n'); }
       this.setState({ profile: DEFAULTS[p.p] ? p.p : 'paste', profileText: text, advText: p.x ?? null, qTal: p.qt || '', qTaken: null });
@@ -600,9 +691,9 @@ function copyWhenReady(urlP) {
       if (!p.r) return;
       const built0 = this.buildRun(), input = built0.input;
       const r = p.r, base = { logs: r.l || [], seconds: r.s, iterations: p.i, level: r.lv, race: r.rc };
-      const multi = p.m !== 'compare' && !!r.an;
-      const ran = multi ? Object.assign({}, built0.ran, { multi: true, actors: advActors(r.an, built0.ran, dreNames(built0.text)) }) : built0.ran;
-      const res = p.m === 'compare' || multi ? { cres: Object.assign({ actors: r.a.map(([dps, err], i) => ({ name: multi ? r.an[i] : '', label: multi ? r.an[i] : '', dps, err, sd: 0 })) }, base) }
+      const plain = p.m === 'compare' && !entry.builds, multi = plain || (p.m !== 'compare' && !!r.an), names = plain ? p.a.map((a) => a[0]) : r.an;
+      const ran = multi ? Object.assign({}, built0.ran, { multi: true, actors: advActors(names, built0.ran, dreNames(built0.text)) }) : built0.ran;
+      const res = p.m === 'compare' || multi ? { cres: Object.assign({ actors: r.a.map(([dps, err], i) => ({ name: multi ? names[i] : '', label: multi ? names[i] : '', dps, err, sd: 0 })) }, base) }
         : { qres: Object.assign({ name: r.nm || (p.m === 'advanced' ? nameIn(p.x) : ''), dps: r.dps, err: r.err, abilities: r.ab || [] }, base) };
       this.setState(Object.assign({ screen: 'result', ran, html: '', input, shared: true, ranAt: p.at || 0, linkEngine: p.e || '', storedId: '', storedReport: false }, stored, res));
       const built = this.buildRun();
@@ -646,7 +737,7 @@ function copyWhenReady(urlP) {
       const s = this.state, ran = s.ran;
       const ids = new Set(ran.actors.map((a) => a.build));
       const p = { v: 1, m: ran.mode, d: ran.data, t: ran.targets, i: ran.iters, f: ran.fight, dw: ran.dw ? 1 : 0, ad: ran.ad ? 1 : 0,
-        p: DEFAULTS[s.profile] ? s.profile : stripProfile(s.profileText), at: s.ranAt || Date.now(), e: (s.shared && s.linkEngine) || SIMC };
+        p: DEFAULTS[s.profile] ? s.profile : stripProfile(s.profileText), at: s.ranAt || Date.now(), e: (s.shared && s.linkEngine) || (s.ran && s.ran.engine ? SPEC_SIMC : SIMC) };
       if (ran.mode === 'advanced' && s.advText != null) p.x = stripProfile(s.advText);
       if (ran.mode !== 'compare' && ran.tier) p.tr = ran.tier;
       // Which of the card's builds was loaded, also where the set itself does nothing (live data, Compare's base).
@@ -712,27 +803,29 @@ function copyWhenReady(urlP) {
       // A card's set is the card's: another character pasted over it starts on its own gear (tier card off), also when the last one had been put in S3 gear. An edited card keeps it: most of its pieces are still there,
       // where another player shares a piece or two with it.
       const old = this.state.profileText, line = (t, k) => (String(t).match(new RegExp('^' + k + '=.*$', 'm')) || [''])[0].trim(), card = !!DEFAULTS[this.state.profile];
-      const other = nameIn(text) !== nameIn(old) && SLOTS.filter((k) => line(old, k) && line(old, k) === line(text, k)).length < 8, w = card && !other ? this.wears() : null;
+      const other = nameIn(text) !== nameIn(old) && SLOTS.filter((k) => line(old, k) && line(old, k) === line(text, k)).length < 8 || JSON.stringify(specIn(text).entry) !== JSON.stringify(specIn(old).entry), w = card && !other ? this.wears() : null;
       // What is on screen belongs to the character that was loaded: another one starts empty, an edited card keeps its pieces until it is read.
       if (other || !P.char.cur) P.char.cur = null; else if (w && w.char) P.char.cur = Object.assign({}, P.char.cur, { actors: [Object.assign({}, w.char, { name: P.char.cur.name, line: P.char.cur.line, hero: this.state.hero, sets: { 2: 4 } })] });
-      this.setState(Object.assign({ profile: 'paste', profileText: text, advText: null, qTal: '', qTaken: null, checking: true, charErr: '' }, card || other ? Object.assign({ wear: '', ownAt: 0 }, this.renamed(true, true)) : {}, other && (card || wearId(this.state.wear) === 's3') ? { tier: 0 } : {}));
+      this.setState(Object.assign({ mode: this.mode(), profile: 'paste', profileText: text, advText: null, qTal: '', qTaken: null, checking: true, charErr: '' }, card || other ? Object.assign({ wear: '', ownAt: 0 }, this.renamed(true, true)) : {}, other ? { importTalents: '', hero: '' } : {}, other && (card || wearId(this.state.wear) === 's3') ? { tier: 0 } : {}));
       this.checkSeq = (this.checkSeq || 0) + 1; // an answer still on its way is about the text before this one
       clearTimeout(this.checkTimer);
       this.checkTimer = setTimeout(() => this.check(text), 700);
     }
     async check(text) {
       const seq = (this.checkSeq = (this.checkSeq || 0) + 1);
-      this.setState({ checking: true, charErr: '' });
+      this.setState({ checking: true, charErr: '', charNone: false });
       const own = this.ownGear();
-      let got = null, err = '';
-      try { got = await lookAt(text, this.state.data === 'ptr', own); if (!got.length) got = null; } catch (e) { err = e.message; }
+      let got = null, err = '', none = false;
+      // An emptied box is no character, not a broken one.
+      if (this.state.profile === 'paste' && !text.trim()) none = true;
+      else try { got = await this.readInput(text, own); if (!got.length) got = null; } catch (e) { err = this.sayWhy(e, text); none = !!e.none; }
       if (seq !== this.checkSeq) return;
       if (got) {
         P.char.cur = P.char.sb = Object.assign({}, got[0], { actors: own ? got : [] });
-        this.setState({ checking: false, charErr: '', importTalents: got[0].talents, hero: got[0].hero });
+        this.setState({ checking: false, charErr: '', charNone: false, importTalents: got[0].talents, hero: got[0].hero });
       } else {
         P.char.cur = P.char.sb = { name: '', line: '', actors: [] };
-        this.setState({ checking: false, charErr: err || 'SimC could not read this profile.' });
+        this.setState({ checking: false, charErr: err || (none ? '' : 'SimC could not read this profile.'), charNone: none });
       }
     }
     // Typing in the Advanced box: what its actors wear is read a moment after the last key, one read at a time. The last gear stays up meanwhile.
@@ -751,7 +844,7 @@ function copyWhenReady(urlP) {
       if (text == null) return;
       this.advBusy = true;
       let got;
-      try { got = { note: '', actors: await lookAt(text, data === 'ptr', true) }; } catch (e) { got = { note: 'SimC could not read this input. ' + e.message, actors: (this.adv && this.adv.actors) || [] }; }
+      try { got = { note: '', actors: await this.readInput(text, true) }; } catch (e) { got = { none: !!e.none, note: e.none ? this.sayWhy(e, text) : 'SimC could not read this input. ' + e.message, actors: (!e.none && this.adv && this.adv.actors) || [] }; }
       this.advBusy = false;
       if (this.state.advText == null) return;
       if (this.state.advText !== text || this.state.data !== data) { this.readAdv(300); return; }
@@ -760,21 +853,21 @@ function copyWhenReady(urlP) {
     }
     // One sim (Quick, Advanced) or one sim with every actor (Compare), built from the current setup.
     buildRun() {
-      const s = this.state, mode = this.simMode(), ptr = s.data === 'ptr';
+      const s = this.now(), mode = this.simMode(), ptr = s.data === 'ptr', spec = this.spec();
       const actors = this.actors();
       // The DRE what-if acts only on what talents DRE (in Compare: each such actor's own switch).
       const dre = ptr && mode !== 'compare' && this.dreOk(s.profile) ? dreOf(s.dre) : 0;
       const own = this.ownGear(), mine = own ? firstActor(s.profileText) : '', put = own && mode !== 'compare' ? wearId(this.wears().id) : '';
       // Quick Sim's edited talents; Advanced starts from them too until its own input is changed.
       const qt = mode !== 'compare' && !(mode === 'advanced' && s.advText != null) ? s.qTal || '' : '';
-      const ran = { mode, profile: s.profile, data: s.data, targets: s.targets, dw: s.dw, ad: s.ad, tier: ptr ? tierOf(s.tier) : 0, at: tierOf(s.tier), dre, iters: s.iters, fight: s.fight, qt,
+      const ran = { mode, profile: s.profile, data: s.data, targets: s.targets, keys: spec.switches.map((x) => x.key), ...Object.fromEntries(spec.switches.map(({ key }) => [key, s[key] !== false])), tier: ptr ? tierOf(this.tierNow()) : 0, at: tierOf(this.tierNow()), dre, spec: specName(this.shownText()), iters: s.iters, fight: s.fight, qt,
         // The gear the loaded build wears; a pasted character's own gear is worn by every actor, live data has none to pick.
         gear: DEFAULTS[s.profile] ? gearIn(s.profile, s) : put, own, actors: actors.map((a) => (own ? this.wornNow(a) : a.gear && (gearIn(a.build, { data: s.data, gear: a.gear }) === 's2') ? Object.assign({}, a, { gear: undefined }) : a)) };
-      // The switches and the tier set exist on 12.2 data only (live simc rejects the Season 3 set_bonus lines).
-      const off = (dw, ad, tier, d) => (ptr ? [...(dw ? [] : DW_OFF), ...(ad ? [] : AD_OFF), ...(TIER_LINES[tierOf(tier)] || []), ...dreLines(dreOf(d))] : []);
+      // The switches and the tier set exist on 12.2 data only (live simc rejects the Season 3 set_bonus lines). on: the setup or the actor whose switches count.
+      const off = (on, tier, d) => (ptr ? [...spec.switches.flatMap((x) => (on[x.key] === false ? x.off : [])), ...((spec.tier && TIER_LINES[tierOf(tier)]) || []), ...dreLines(dreOf(d))] : []);
       let text, blocks = null;
       const common = [`iterations=${s.iters}`, `threads=${THREADS}`, 'deterministic=1', 'seed=41000', `desired_targets=${s.targets}`, `fight_style=${s.fight}`];
-      if (mode === 'compare') {
+      if (mode === 'compare' && spec.builds) {
         const builds = this.builds(), used = new Set();
         // simc takes a name with or without quotes.
         const named = (t, n) => t.replace(CLASS_LINE, (l) => l.slice(0, l.indexOf('=') + 1) + '"' + n + '"');
@@ -790,17 +883,22 @@ function copyWhenReady(urlP) {
             const t = own ? onGear(wearing(mine.replace(SET_LINE, ''), a.build, w.id), card) : inGear(card, a.build, gearIn(a.build, { data: s.data, gear: a.gear }));
             // On a character's own gear the chip's whole set is stated (a build's own gear already wears its Season 2 pieces).
             const set = own && ptr ? CHIP_SET[tierOf(a.tier)] || [] : [];
-            return named(forData(t, ptr), n).trimEnd() + '\n' + [...set, ...off(a.dw, a.ad, a.tier, this.dreActor(a) ? a.dre : 0)].join('\n');
+            return named(forData(t, ptr), n).trimEnd() + '\n' + [...set, ...off(a, a.tier, this.dreActor(a) ? a.dre : 0)].join('\n');
           }
           const b = builds.find((x) => x.id === a.build) || builds[0];
-          return named(forData(own ? wearing(mine, w.build, w.id) : s.profileText, ptr), n) + '\n' + [`talents=${lib.encode(b.taken)}`, ...off(a.dw, a.ad, a.tier, this.dreActor(a) ? a.dre : 0)].join('\n');
+          return named(forData(own ? wearing(mine, w.build, w.id) : s.profileText, ptr), n) + '\n' + [`talents=${lib.encode(b.taken)}`, ...off(a, a.tier, this.dreActor(a) ? a.dre : 0)].join('\n');
         };
-        blocks = actors.map((a, i) => block(a, i, ran.actors[i].name));
+        blocks = actors.map((a, i) => { const b = block(a, i, ran.actors[i].name), more = ptr ? communicator(actorsIn(b)[0]) : []; return more.length ? b + '\n' + more.join('\n') : b; });
         text = blocks.join('\n\n') + '\n';
         common.push('single_actor_batch=1');
       } else {
-        text = withEach(forData(mode === 'advanced' && s.advText != null ? s.advText : this.inputText(), ptr), off(s.dw, s.ad, s.tier, dre)) + '\n';
+        // The lines go to the actors of the page's spec only, each other actor keeps what its input says.
+        const raw = onData(mode === 'advanced' && s.advText != null ? s.advText : this.inputText(), ptr), all = specIn(raw).actors, mine = off(s, s.tier, dre);
+        text = withEach(raw, (i) => { const e = all[i] ? entryOf(all[i]) : spec; return [...(e.cls === spec.cls && e.id === spec.id ? mine : []), ...(ptr ? communicator(all[i]) : [])]; }) + '\n';
+        // Compare of a pasted input: every actor fights alone, as our builds do.
+        if (mode === 'compare') { common.push('single_actor_batch=1'); ran.multi = true; }
       }
+      ran.engine = engineOf(text, ptr);
       const args = [...(ptr ? ['ptr=1'] : []), '@profile', ...common, 'json2=/out.json', 'html=/report.html'];
       const input = (ptr ? 'ptr=1\n' : '') + text + '\n' + common.join('\n') + '\n';
       return { ran, text, args, input, blocks };
@@ -814,20 +912,28 @@ function copyWhenReady(urlP) {
         : blocks ? blocks.map((b, i) => ({ text: b + '\n', letter: String.fromCharCode(65 + i), name: names[i] })) : [{ text, letter: '', name: '' }];
       this.tl = { kind: blocks || ran.multi ? 'compare' : 'quick', mwIcon: tlIcon(344179), runs: sets.map((x, i) => ({ letter: x.letter, name: x.name, dps10k: dps[i] || 0, run: null, status: '' })) };
       this.syncTimeline();
-      const args = [...(ran.data === 'ptr' ? ['ptr=1'] : []), '@profile', 'iterations=1', 'threads=1', 'deterministic=1', 'seed=41000', `desired_targets=${ran.targets}`, `fight_style=${ran.fight}`, 'log=1', 'output=/log.txt', 'json2=/tl.json'];
+      const args = [...(ran.data === 'ptr' ? ['ptr=1'] : []), '@profile', 'iterations=1', 'threads=1', 'deterministic=1', 'seed=41000', `desired_targets=${ran.targets}`, `fight_style=${ran.fight}`, ...(ran.multi && ran.mode === 'compare' ? ['single_actor_batch=1'] : []), 'log=1', 'output=/log.txt', 'json2=/tl.json'];
       let last = null;
       for (let i = 0; i < sets.length; i++) {
-        const r = last && last.text === sets[i].text ? last.r : await runSim(sets[i].text, args, ['/log.txt', '/tl.json']);
+        const r = last && last.text === sets[i].text ? last.r : await runSim(sets[i].text, args, ['/log.txt', '/tl.json'], null, ran.engine);
         last = { text: sets[i].text, r };
         if (seq !== this.tlSeq) return;
         let run = null, status = '';
         try {
           const j = JSON.parse(r.files['/tl.json']), actor = sets[i].actor || j.sim.players[0].name, S = window.SimcTimeline;
-          run = S.compactTimeline(S.parseTimeline(r.files['/log.txt'], j, actor), S.namesFromJson(j, actor), tlIcon);
+          run = S.compactTimeline(S.parseTimeline(r.files['/log.txt'], j, actor), S.namesFromJson(j, actor), tlIcon, (k) => this.itemPicture(k));
         } catch (e) { status = 'The timeline run failed: ' + (errorsOf(r).slice(-1)[0] || r.rc); }
         this.tl = Object.assign({}, this.tl, { runs: this.tl.runs.map((x, k) => (k === i ? Object.assign({}, x, { run, status }) : x)) });
         this.syncTimeline();
       }
+    }
+    // The picture of a worn item, by its name as simc writes it.
+    itemPicture(key) {
+      for (const c of [P.char.cur, ...this.ownActors(), ...((this.adv && this.adv.actors) || [])]) for (const x of Object.values((c && c.slots) || {})) {
+        const it = typeof x === 'string' ? worn.items[x] : x;
+        if (it && it.ic && it.n && it.n.toLowerCase().replace(/['.,:]/g, '').replace(/[^a-z0-9]+/g, '_') === key) return 'icons/item/' + it.ic + '.jpg';
+      }
+      return '';
     }
     // The timeline draws itself in its host (data-keep): mount it when its data changes, the host is new, or it shows.
     syncTimeline() {
@@ -839,7 +945,7 @@ function copyWhenReady(urlP) {
       window.SimcTimeline.mount(host, tl);
     }
     async run() {
-      const s = this.state, mode = this.mode();
+      const s = this.now(), mode = this.mode();
       if (!P.char.cur || !P.char.cur.name) return;
       if (mode === 'compare' && !this.actors().length) return;
       await presetsReady;
@@ -848,29 +954,35 @@ function copyWhenReady(urlP) {
       if (location.hash || location.pathname !== HOME) history.replaceState(null, '', HOME + location.search);
       this.tl = null; this.tlSeq = (this.tlSeq || 0) + 1;
       clearInterval(this.timer);
-      this.setState({ screen: 'running', pct: 0, ran, error: '', qres: null, cres: null, shared: false, storedId: '', storedReport: false, progress: mode === 'compare' ? 'Simming ' + ran.actors.length + ' actors' : 'Simming your character' });
+      this.setState({ screen: 'running', pct: 0, ran, error: '', qres: null, cres: null, shared: false, storedId: '', storedReport: false, progress: mode === 'compare' && ran.actors.length > 1 ? 'Simming ' + ran.actors.length + ' actors' : 'Simming your character' });
       const t0 = performance.now();
       let best = 0;
       const r = await runSim(text, args, ['/out.json', '/report.html'], (m) => {
         const pct = 100 * Math.min(1, ((m.set || 1) - 1 + m.it / m.its) / (m.sets || 1));
         if (pct > best) { best = pct; this.setState({ pct: Math.round(pct) }); }
-      });
+      }, ran.engine);
       const seconds = (performance.now() - t0) / 1000;
       let j;
       try { j = JSON.parse(r.files['/out.json']); } catch { j = null; }
-      if (!j) { this.setState({ screen: 'setup', error: 'The sim did not finish: ' + (errorsOf(r).slice(-2).join(' ') || r.rc) }); return; }
-      const ps = j.sim.players;
-      const common2 = { logs: (j.logs || []).map((l) => l.message), seconds, iterations: s.iters, level: ps[0].level, race: ps[0].race.charAt(0).toUpperCase() + ps[0].race.slice(1) };
+      if (!j) {
+        // Run pressed before the input was read: live data may be where it runs.
+        const input = this.shownText(), none = (r.stderr || []).some((l) => NO_SIM.test(l));
+        if (!none && ran.data === 'ptr' && (mode === 'advanced' || this.ownGear()) && !this.liveWhy()) { try { await this.readInput(input, true); } catch { /* the message below says it */ } if (this.liveWhy()) { this.run(); return; } }
+        this.setState({ screen: 'setup', error: none ? this.sayWhy({ none }, input) + '.' : 'The sim did not finish: ' + (errorsOf(r).slice(-2).join(' ') || r.rc) });
+        return;
+      }
+      const ps = realPlayers(j.sim.players);
+      const common2 = { logs: (j.logs || []).map((l) => l.message), seconds, iterations: s.iters, level: ps[0].level, race: pretty(ps[0].race) };
       // An input with several actors shows Compare's bars, one row per actor.
       const multi = mode !== 'compare' && ps.length > 1;
       if (mode === 'compare' || multi) {
-        const cres = Object.assign({ actors: ps.map((p) => ({ name: p.name, label: p.name, il: ilOf(p.gear), dps: p.collected_data.dps.mean, err: p.collected_data.dps.mean_std_dev, sd: p.collected_data.dps.std_dev })) }, common2);
-        const shown = multi ? Object.assign({}, ran, { multi: true, actors: advActors(ps.map((p) => p.name), ran, dreNames(text)) }) : ran;
+        const cres = Object.assign({ actors: ps.map((p) => ({ name: p.name, label: p.name, il: ilOf(p.gear), dps: p.collected_data.dps.mean, err: p.collected_data.dps.mean_std_dev, sd: p.collected_data.dps.std_dev, spec: p.specialization })) }, common2);
+        const shown = multi || ran.multi ? Object.assign({}, ran, { multi: true, actors: advActors(ps.map((p) => p.name), ran, dreNames(text)) }) : ran;
         this.setState({ screen: 'result', ran: shown, cres, html: r.files['/report.html'] || '', input, ranAt: Date.now() });
         this.startTimeline(shown, text, blocks, ps.map((p) => p.name), cres.actors.map((a) => a.dps));
       } else {
         const d = ps[0].collected_data.dps;
-        this.setState({ screen: 'result', qres: Object.assign({ name: ps[0].name, dps: d.mean, err: d.mean_std_dev, abilities: abilities(ps[0]) }, common2), html: r.files['/report.html'] || '', input, ranAt: Date.now() });
+        this.setState({ screen: 'result', qres: Object.assign({ name: ps[0].name, dps: d.mean, err: d.mean_std_dev, abilities: abilities(ps[0], 8, this.spec().pets) }, common2), html: r.files['/report.html'] || '', input, ranAt: Date.now() });
         this.startTimeline(ran, text, null, [], []);
         if (ran.fight === 'Patchwerk') this.rotKeep(this.rotKey(text, ran.targets, ran.data), ps[0], r.files['/report.html'], d.mean);
       }
@@ -888,7 +1000,7 @@ function copyWhenReady(urlP) {
     }
     // The setup on the other tabs: Compare counts as its first actor.
     rotLoaded() {
-      const s = this.state, from = this.simMode(), own = !DEFAULTS[s.profile], built = this.buildRun(), a = from === 'compare' ? this.actors()[0] : null;
+      const s = this.now(), from = this.simMode(), own = !DEFAULTS[s.profile], built = this.buildRun(), a = from === 'compare' ? this.actors()[0] : null;
       const card = a ? a.src === 'build' : from !== 'advanced' || s.advText == null, id = a && card ? a.build : s.profile, b = card ? lib.buildOf(id) : null;
       const on = a || s, tier = tierOf(on.tier), dre = a ? (this.dreActor(a) ? dreOf(a.dre) : 0) : built.ran.dre, text = built.blocks ? built.blocks[0] + '\n' : built.text;
       const asIs = !!b && !own && s.data === 'ptr' && !!on.dw && !!on.ad && !dre && (from === 'compare' || !s.qTal);
@@ -996,17 +1108,23 @@ function copyWhenReady(urlP) {
       setTimeout(() => this.syncTimeline(), 0);
       setTimeout(() => this.syncNewBuild(), 0);
       if (this.mode() === 'rotation') setTimeout(() => this.syncRotation(), 0);
-      const s = this.state, ran = s.ran || {}, mode = this.mode();
-      const ptr = s.data === 'ptr';
-      v.sourceHref = 'https://github.com/ArcSim/simc-lab'; v.engineHref = 'https://github.com/ArcSim/simc/tree/arc-dw-rise';
+      const s = this.now(), ran = s.ran || {}, mode = this.mode(), spec = this.spec(), who = specName(this.shownText()), live = this.liveWhy();
+      const ptr = s.data === 'ptr', noSim = mode === 'advanced' && s.advText != null ? !!(this.adv && this.adv.none) : s.charNone;
+      if (!spec.switches.length && !spec.tabs.length && !noSim) {
+        // A result says what it ran on, the setup what it would run on.
+        const shown = s.screen === 'result', at = shown ? ran.data === 'ptr' : ptr, fixed = shown ? (s.shared && s.linkEngine ? s.linkEngine === SPEC_SIMC : !!ran.engine) : !!engineOf(this.shownText(), ptr);
+        v.specNotes = [{ text: "Runs on SimC Lab's engine" + (fixed ? ' with our ' + who + ' fixes.' : spec.engine && SPEC_WASM ? (at ? '. No spell fixes here: another spec in this input has none yet.' : '. Our ' + who + ' fixes are for 12.2 data.') : '. No spell fixes for ' + who + ' yet.') }];
+      }
+      v.sourceHref = 'https://github.com/ArcSim/simc-lab'; v.engineHref = 'https://github.com/ArcSim/simc/tree/arc-dw-rise'; v.specsHref = SPEC_WASM ? 'https://github.com/ArcSim/simc/tree/arc-all-specs' : '';
       v.discordHref = 'https://discord.gg/yMZmnFjUTd';
       v.toGuide = this.guideLink(''); v.toSb = this.guideLink('#stormbringer'); v.toTt = this.guideLink('#totemic');
       v.importText = s.profileText;
       v.importReadOnly = false;
       v.importEdit = (ev) => this.edit(ev.target.value);
       v.profSeg = PRESETS.map(([id, label, title]) => ({ label, title, on: s.profile === id, style: s.profile === id ? SEG_ON : SEG_OFF, pick: () => this.loadDefault(id) }));
-      if (s.checking && !(P.char.cur && P.char.cur.name)) v.char = { name: 'Reading the profile...', line: this.reading() ? 'Enhancement Shaman · Troll · Level 90 · Stormbringer' : '' }; // hidden: it holds the room of the line that comes
-      if (s.charErr) v.char = { name: 'SimC could not read this profile', line: s.charErr };
+      if (s.checking && !(P.char.cur && P.char.cur.name)) v.char = { name: 'Reading the profile...', line: this.reading() ? who + ' · Troll · Level 90 · Hero talents' : '' }; // hidden: it holds the room of the line that comes
+      if (s.charNone) v.char = s.charErr ? { name: s.charErr, line: '' } : { name: 'No character', line: 'Paste one, or pick one of the 12.2 Builds.' };
+      else if (s.charErr) v.char = { name: 'SimC could not read this profile', line: s.charErr };
       else if (this.ownActors().length > 1) { const me = this.wears().me; v.char = Object.assign({}, v.char, { name: me.name, line: me.line }); }
       if (mode === 'advanced' && s.advText == null && v.gxRows.length === 1) v.gxRows[0].name = v.char.name;
       // The result names the character that was simmed (an Advanced input can rename it), not the profile's.
@@ -1019,9 +1137,10 @@ function copyWhenReady(urlP) {
       v.iterSeg = [[1000, '1,000'], [10000, '10,000']].map(([n, label]) => ({ label, on: s.iters === n, style: s.iters === n ? SEG_ON : SEG_OFF, pick: () => this.setState({ iters: n }) }));
       v.runDisabled = s.checking || !(P.char.cur && P.char.cur.name) || (mode === 'compare' && !this.actors().length);
       v.quickTalOff = s.checking || !s.importTalents;
+      if (live) v.simLine = LIVE_WHY[live];
       if (s.error) v.simLine = s.error;
       v.progressText = s.progress; v.progressSub = fmt(s.iters) + ' iterations, all CPU cores';
-      const engine = (s.shared && s.linkEngine) || SIMC;
+      const engine = (s.shared && s.linkEngine) || (ran.engine ? SPEC_SIMC : SIMC);
       const meta = [ran.data === 'ptr' ? '12.2 PTR data' : 'Live data', FIGHTS[ran.fight] || 'Patchwerk', ran.targets + (ran.targets === 1 ? ' target' : ' targets'), fmt(ran.iters || s.iters) + ' iterations', 'simc ' + engine];
       v.resultMeta = meta.join(' · ');
       const res = s.qres || s.cres;

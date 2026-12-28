@@ -73,7 +73,7 @@
     const rowOf = (name, id, pet, t) => {
       const def = HITS.find(([re]) => re.test(name)), wolf = /wolf$/.test(pet) && id <= 2;
       const k = def ? String(def[0]) : wolf ? 'wolf' : id > 2 ? 'id:' + id : pet + ':' + name;
-      if (!hitRows.has(k)) hitRows.set(k, { act: name, id, pet, name: def ? def[1] : wolf ? 'Feral Spirit' : '', icon: (def && def[2]) || (wolf ? 469314 : id), key: !!(def && def[3]), ev: [] });
+      if (!hitRows.has(k)) hitRows.set(k, { act: name, id, pet, name: def ? def[1] : wolf ? 'Feral Spirit' : '', icon: (def && def[2]) || (wolf ? 469314 : id > 2 ? id : 6603), key: !!(def && def[3]), ev: [] });
       const ev = hitRows.get(k).ev;
       if (!ev.length || ev[ev.length - 1].t !== t) ev.push({ t, d: [0, 0, 0] });
       return ev[ev.length - 1];
@@ -179,15 +179,19 @@
 
   // The drawing data: presses by ability (most pressed first), buff rows (key buffs first), Maelstrom Weapon steps
   // and spends. names: spell id -> name; iconOf: spell id -> image url ('' when there is none).
-  function compactTimeline(tl, names, iconOf) {
+  // itemIcon: an item's name as simc writes it -> its picture, for a trinket whose use has no spell of its own.
+  function compactTimeline(tl, names, iconOf, itemIcon) {
     const rows = new Map();
+    // A pet without a picture of its own takes the one of the spell it hits hardest with.
+    const petSpell = (pet) => { const own = tl.hits.filter((h) => h.pet === pet && h.id > 2).map((h) => [h.icon, h.ev.reduce((a, e) => a + e.d[0], 0)]).sort((a, b) => b[1] - a[1])[0]; return own ? own[0] : 6603; };
+    // A buff without a spell is simc's own bookkeeping (a cast bar, a pet on its way, a counter), so not a row. Running is one.
     for (const b of tl.buffs) {
-      if (b.always || b.k === 'maelstrom_weapon' || b.k === 'pet:surging_totem') continue;
+      if (b.always || b.k === 'maelstrom_weapon' || b.k === 'pet:surging_totem' || (!b.pet && !b.id && b.k !== 'movement')) continue;
       const k = keyOf(b.k);
       const pet = b.pet ? b.k.slice(4) : '';
       const name = pet ? pretty(pet) + ' (pet)' : names[b.id] || pretty(b.k);
       const grp = pet ? 'pet' : COOLDOWN.has(k) ? 'cd' : KEY.includes(k) ? 'proc' : 'other';
-      const icon = pet ? iconOf(PET_ICON[pet] || 469314) : iconOf(b.id);
+      const icon = pet ? iconOf(PET_ICON[pet] || petSpell(pet)) : iconOf(b.id);
       if (rows.has(k)) { const r = rows.get(k); r.spans = union(r.spans.concat(b.spans)); r.steps = null; r.max = 1; continue; }
       rows.set(k, { k, name, icon, grp, spans: b.spans, steps: b.steps, max: b.max });
     }
@@ -198,9 +202,11 @@
     const idx = new Map(list.map((r, i) => [r.k, i]));
     // A use-item press is named and iconed by its item's buff.
     const ab = tl.abilities.map((a, i) => {
-      const item = a.k.startsWith('use_item_') ? a.k.slice(9) : '';
+      // A press that takes whatever trinket is ready is named by the worn item whose buff starts with it.
+      const at = a.k === 'use_items' && itemIcon ? tl.casts.filter((c) => c.a === i).map((c) => c.t) : [], took = at.length && tl.buffs.find((b) => itemIcon(b.k) && at.some((t) => b.spans.some(([x]) => Math.abs(x - t) < 0.002)));
+      const item = a.k.startsWith('use_item_') ? a.k.slice(9) : took ? took.k : '';
       const buff = item && tl.buffs.find((b) => b.k === item);
-      return { i, name: item ? (buff && names[buff.id]) || pretty(item) : a.name, icon: iconOf(a.id || (buff && buff.id)), n: a.n, first: tl.casts.find((c) => c.a === i).t };
+      return { i, name: item ? (buff && names[buff.id]) || pretty(item) : a.name, icon: iconOf(a.id || (buff && buff.id)) || (item && itemIcon ? itemIcon(item) : ''), n: a.n, first: tl.casts.find((c) => c.a === i).t };
     });
     const order = ab.slice().sort((a, b) => b.n - a.n || a.first - b.first);
     const pos = new Map(order.map((a, j) => [a.i, j]));
@@ -301,14 +307,14 @@
 <div style="${ROW}; align-items: end; ${PULL}><div style="min-height: 18px"></div><div style="position: relative; height: 18px"><sc-for list="{{t.ticks}}" as="k"><span style="{{k.style}}">{{k.label}}</span></sc-for></div></div>
 <div style="position: relative; ${PULL}>
 <div style="position: absolute; top: 0; bottom: 0; left: var(--tl-label, 260px); right: 0; pointer-events: none"><sc-for list="{{t.ticks}}" as="k"><div style="{{k.line}}"></div></sc-for></div>
-<div style="${ROW}; align-items: center">
+<sc-if value="{{t.hasMw}}"><div style="${ROW}; align-items: center">
 <div style="${LABEL}" onMouseEnter="{{t.mwTip}}" onMouseLeave="{{unhover}}"><img src="{{t.mwIcon}}" alt="" draggable="false" style="width: 20px; height: 20px; border: 1px solid #2D3D5C; flex: none"><sc-if value="{{wide}}"><span style="flex: 1; min-width: 0; white-space: nowrap; font-size: 14px; color: #E6EDF8">Maelstrom Weapon</span></sc-if></div>
 <div style="{{t.mwRowBox}}"><sc-for list="{{t.mwCells}}" as="g"><div style="{{g.style}}" onMouseEnter="{{g.enter}}" onMouseLeave="{{unhover}}">{{g.label}}</div></sc-for></div>
 </div>
 <div style="${ROW}; align-items: center; border-bottom: 1px solid #1A2539">
 <div style="padding-right: var(--tl-pad, 10px); text-align: right; font-size: 12px; color: #7B8CA5">Spent</div>
 <div style="position: relative; height: 30px; overflow: hidden"><sc-for list="{{t.mwSpends}}" as="g"><span style="{{g.style}}" onMouseEnter="{{g.enter}}" onMouseLeave="{{unhover}}">{{g.label}}</span></sc-for></div>
-</div>
+</div></sc-if>
 <div style="${ROW}; padding: 6px 0 2px"><div style="display: flex; justify-content: space-between; padding-right: var(--tl-pad, 10px); white-space: nowrap; font-size: 12px; font-weight: 600; letter-spacing: var(--tl-caps, 0.08em); color: #7B8CA5"><span>PRESSES</span><sc-if value="{{wide}}"><span style="display: flex; gap: 8px"><sc-if value="{{t.procs}}"><span style="color: #3FC9F2">FREE</span></sc-if><span>COUNT</span></span></sc-if></div><sc-if value="{{t.procs}}"><div style="display: flex; align-items: center; gap: 6px; padding-left: 6px; font-size: 12px; line-height: 14px; color: #7B8CA5; white-space: nowrap"><span style="width: 12px; height: 12px; box-sizing: border-box; border: 1px solid #3FC9F2; background: #172133"></span>Free cast</div></sc-if></div>
 <sc-for list="{{t.rows}}" as="r">
 <div style="${ROW}; align-items: center; height: 24px; border-bottom: 1px solid #141E2E">
@@ -472,7 +478,7 @@ ${BLOCK}
       for (let i = 0; i <= ci; i++) if (run.c[i][1] === a) k++;
       const keys = ups.filter(([ri]) => ri < run.nk).map(([ri, n]) => run.b[ri][0] + (run.b[ri][5] > 1 ? ' ' + n : ''));
       const sp = run.mwSp.find((x) => x[0] === t && x[3]);
-      const lines = [{ text: 'Maelstrom Weapon at the press: ' + mw }];
+      const lines = run.mw.length ? [{ text: 'Maelstrom Weapon at the press: ' + mw }] : [];
       if (sp) lines.push({ text: sp[3] + ' spent ' + (sp[1] - sp[2]) + (sp[5] ? ', ' + sp[5] + ' came back' : '') });
       lines.push(...this.hitText(d), { text: keys.length ? 'Up: ' + keys.join(', ') : 'No key buff up' });
       return { icon: ab[1], title: ab[0], sub: mmss(t, true) + ' · press ' + k + ' of ' + ab[2], lines };
@@ -517,7 +523,7 @@ ${BLOCK}
       // Pixels a second needs before presses get icons and spends get numbers on a phone.
       const ICON_PX = 11;
       const t = Object.assign(f, {
-        info: 'One ' + mmss(run.len) + ' fight · ' + fmt(run.dps) + ' DPS · ' + run.c.length + ' presses', mwIcon,
+        info: 'One ' + mmss(run.len) + ' fight · ' + fmt(run.dps) + ' DPS · ' + run.c.length + ' presses', mwIcon, hasMw: run.mw.length > 0,
         ovLine: stepPts(run.mw, 0, run.len, 32, 10),
         ovMarks: first ? first[6].map(([a, b]) => ({ style: 'position: absolute; bottom: 1px; height: 5px; left: ' + (a / run.len * 100) + '%; width: ' + ((b - a) / run.len * 100) + '%; background: ' + COL[first[2]] + '; pointer-events: none' })) : [],
         buffs: this.buffRows(run, w, this.state.allBuffs ? run.b : run.b.slice(0, run.nk)),
