@@ -1,5 +1,22 @@
 # SimC Lab changelog
 
+## Dec 28, 2026 (second update)
+
+- **Spell fixes for 2 more specs** on 12.2 data: Balance and Unholy Death Knight.
+- **Newer fixes for 5 specs:** Retribution (Second Sunrise and Divine Purpose), Subtlety, Arcane (Pyrocosm), Beast Mastery (Withering Fire's
+  Black Arrows) and Elemental (the Chain Lightning overload in Ascendance).
+- On 12.2 data every spec now runs on the same engine as Enhancement, so there is no second download any more. Sim several specs together and
+  each one keeps its fixes.
+- On Live data, every spec but Enhancement runs on SimC's own version of Dec 28. The first such sim loads it, about 15 MB, once.
+- **Enhancement on 12.2 data**, two Stormflurry rules taken from logs:
+  - Its repeats no longer use up your Lightning Strikes.
+  - Ride the Lightning hits at full size from those repeats and from Arc Discharge's free Stormstrike. Only the strikes you press get the 85%.
+  - With Season 3 4pc, Stormbringer gains 0.3 to 0.8% and Totemic at most 0.1%. No build changes place.
+- **SimC vs In-Game**, measured again with SimC of Dec 28:
+  - A new card, Lightning Strikes on repeats. The Ride the Lightning card now says which hits get the 85%.
+  - Stormbringer reads +24.5% on one target (was +23.8%) and +22.3% on six (was +21.9%). Totemic reads +5.7% (was +5.6%).
+- **Power Infusion** gains are measured again. A few read 0.1% lower.
+
 ## Dec 28, 2026
 
 - **SimC Lab is for 12.2 builds and on**, and it now follows the spec you paste:

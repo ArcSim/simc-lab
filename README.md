@@ -8,10 +8,12 @@ any time. For official numbers use SimulationCraft or Raidbots.
 
 ## What it runs
 
-- The engine is SimulationCraft with the changes on the `arc-dw-rise` branch of
-  [ArcSim/simc](https://github.com/ArcSim/simc/tree/arc-dw-rise), compiled to WebAssembly with Emscripten.
-- A second engine, the [`arc-all-specs`](https://github.com/ArcSim/simc/tree/arc-all-specs) branch, adds spell fixes for 13 more specs. The
-  page loads it with the first sim of one of them on 12.2 data (`engine: 'specs'` in `SPECS`, `web/board.js`).
+- The engine is SimulationCraft with the changes on the `arc-simc` branch of
+  [ArcSim/simc](https://github.com/ArcSim/simc/tree/arc-simc), compiled to WebAssembly with Emscripten. It runs every spec on 12.2
+  data, and Enhancement on live data.
+- `web/data/fix_list.json` lists the spell fixes in it, spec by spec, with their commits. The page reads from it which specs have fixes.
+- Many of those fixes are 12.2 numbers, so on live data every other spec runs on SimulationCraft's own version of the same day. The page
+  loads that second engine with the first such sim.
 - Two switches (Enhancement Shaman, 12.2 data): the 12.2 Doom Winds proc (off = `shaman.asc_dw_rise=0` and
   `shaman.asc_dw_proc_duration=10`) and the 12.2 Arc Discharge rework (off = `shaman.ad_122=0`).
 - Build cards: SimulationCraft's own Stormbringer and Totemic profiles, plus 12.2 builds (Stormbringer single target,
@@ -43,10 +45,12 @@ any time. For official numbers use SimulationCraft or Raidbots.
 ## Build
 
 1. Install [Emscripten](https://emscripten.org/docs/getting_started/downloads.html).
-2. Build the engine from a checkout of the `arc-dw-rise` branch:
+2. Build the engine from a checkout of the `arc-simc` branch, at the commit `web/data/fix_list.json` names as `engine`:
    `sh build/build_wasm.sh <path to the simc checkout> build-wasm-pub`
-   and the second one from a checkout of `arc-all-specs`: `sh build/build_wasm.sh <path to that checkout> build-wasm-specs`.
-   Without `build-wasm-specs`, `make_dist.mjs` makes a page where every spec runs on the first engine.
+   and the second one from a checkout of [simulationcraft/simc](https://github.com/simulationcraft/simc) at the commit it names as `simc`,
+   with `build/rng_order.patch` applied (it fixes the order of two random rolls, so a browser sim equals a desktop one):
+   `sh build/build_wasm.sh <path to that checkout> build-wasm-live`.
+   Without `build-wasm-live`, `make_dist.mjs` makes a page where every sim runs on the first engine.
 3. `node serve.mjs` serves the page on http://127.0.0.1:8765/web/ with that engine (`PORT` changes the port).
 4. `node make_dist.mjs` assembles the static site in `dist/`; `node serve.mjs dist` tests it as it will be hosted
    (without share storage). `npx wrangler pages dev dist --kv SHARES` runs it with the share links on local storage.

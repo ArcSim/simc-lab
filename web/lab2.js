@@ -6,10 +6,10 @@
 // fails (the dev page, storage full), the link carries the setup and the result in the URL hash instead.
 
 const WASM_DIR = document.documentElement.dataset.wasm || 'wasm';
-// The engine with the other specs' spell fixes, loaded only by a sim that runs on it. A copy of the page without one runs everything on the first.
-const SPEC_WASM = document.documentElement.dataset.specs || '';
-let SPEC_SIMC = document.documentElement.dataset.specsSimc || '';
-const SPEC_WV = document.documentElement.dataset.sv ? '&v=' + encodeURIComponent(document.documentElement.dataset.sv) : '';
+// SimC's own version of the same day, loaded only by a sim of another spec on Live data: our spell fixes for those specs are 12.2 numbers.
+const LIVE_WASM = document.documentElement.dataset.live || '';
+let LIVE_SIMC = document.documentElement.dataset.liveSimc || '';
+const LIVE_WV = document.documentElement.dataset.lv ? '&v=' + encodeURIComponent(document.documentElement.dataset.lv) : '';
 const RAW = document.documentElement.dataset.raw === '1' ? '&raw=1' : '';
 let SIMC = document.documentElement.dataset.simc || '';
 // The hosted page names its build (make_dist), so a newer deploy can offer a reload; the dev page has none and never asks.
@@ -159,6 +159,20 @@ const SMALL = new Set(['of', 'the', 'a', 'an', 'and', 'in', 'on']);
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 // A talent string starts with its version (8 bits) and its spec's number (16 bits), six bits to a character.
 const specId = (str) => { let v = 0; for (let i = 0; i < 4; i++) v += Math.max(0, B64.indexOf(str[i] || 'A')) * 2 ** (6 * i); return Math.floor(v / 256) % 65536; };
+// The game's specs as simc names them, with the number a talent string carries. Which of them have spell fixes is for the fix list to say.
+const GAME_SPECS = { deathknight: { blood: 250, frost: 251, unholy: 252 }, demonhunter: { havoc: 577, vengeance: 581, devourer: 1480 }, druid: { balance: 102, feral: 103, guardian: 104, restoration: 105 },
+  evoker: { devastation: 1467, preservation: 1468, augmentation: 1473 }, hunter: { beast_mastery: 253, marksmanship: 254, survival: 255 }, mage: { arcane: 62, fire: 63, frost: 64 }, monk: { brewmaster: 268, windwalker: 269, mistweaver: 270 },
+  paladin: { holy: 65, protection: 66, retribution: 70 }, priest: { discipline: 256, holy: 257, shadow: 258 }, rogue: { assassination: 259, outlaw: 260, subtlety: 261 }, shaman: { elemental: 262, enhancement: 263, restoration: 264 },
+  warlock: { affliction: 265, demonology: 266, destruction: 267 }, warrior: { arms: 71, fury: 72, protection: 73 } };
+// The numbers of the specs with a fix in our engine. The list writes beastmastery, and dk_ before a Death Knight's spec, so its frost is the Mage's.
+const fixedSpecs = (list) => {
+  const out = new Set();
+  for (const f of (list && list.fixes) || []) if (f.state === 'In our engine') {
+    const dk = f.spec.startsWith('dk_'), key = dk ? f.spec.slice(3) : f.spec;
+    for (const [cls, specs] of Object.entries(GAME_SPECS)) if ((cls === 'deathknight') === dk) for (const [name, id] of Object.entries(specs)) if (name.replace('_', '') === key) out.add(id);
+  }
+  return out;
+};
 // What simc says of an actor it has no damage sim for.
 const NO_SIM = /(is|are) not currently supported|isn't supported yet/;
 // Why an input runs on live data although 12.2 is picked.
@@ -171,7 +185,7 @@ const SEG_OFF = 'background: #1A2539; border: 1px solid #2D3D5C; color: #A9B8CD;
 
 function runSim(profileText, args, outputs, onProgress, engine) {
   return new Promise((resolve) => {
-    const w = new Worker(`sim_worker.js?wasm=${encodeURIComponent(engine === 'specs' ? SPEC_WASM : WASM_DIR)}${RAW}${engine === 'specs' ? SPEC_WV : WV}`);
+    const w = new Worker(`sim_worker.js?wasm=${encodeURIComponent(engine === 'live' ? LIVE_WASM : WASM_DIR)}${RAW}${engine === 'live' ? LIVE_WV : WV}`);
     w.onmessage = (ev) => { const m = ev.data; if (m.type === 'progress') { if (onProgress) onProgress(m); return; } w.terminate(); resolve(m); };
     w.onerror = (e) => { w.terminate(); resolve({ rc: 'worker error: ' + (e.message || e), files: {}, stderr: [] }); };
     w.postMessage({ id: 1, profileText, args, outputs });
@@ -294,17 +308,20 @@ function copyWhenReady(urlP) {
 
 (async () => {
   // The dev page reads the engine commit next to the wasm; the deploy copy carries it on <html data-simc>.
-  if (!SIMC) SIMC = await fetch(WASM_DIR + '/SIMC_COMMIT').then((r) => (r.ok ? r.text() : '')).then((t) => (t ? 'arc-dw-rise ' + t.trim().slice(0, 9) + ' (dev)' : 'dev build')).catch(() => 'dev build');
-  if (SPEC_WASM && !SPEC_SIMC) SPEC_SIMC = await fetch(SPEC_WASM + '/SIMC_COMMIT').then((r) => r.text()).then((t) => 'arc-all-specs ' + t.trim().slice(0, 9) + ' (dev)').catch(() => 'arc-all-specs (dev)');
+  if (!SIMC) SIMC = await fetch(WASM_DIR + '/SIMC_COMMIT').then((r) => (r.ok ? r.text() : '')).then((t) => (t ? 'arc-simc ' + t.trim().slice(0, 9) + ' (dev)' : 'dev build')).catch(() => 'dev build');
+  if (LIVE_WASM && !LIVE_SIMC) LIVE_SIMC = await fetch(LIVE_WASM + '/SIMC_COMMIT').then((r) => r.text()).then((t) => 'midnight ' + t.trim().slice(0, 9) + ' (dev)').catch(() => 'midnight (dev)');
   const T = await (await fetch('data/enh_tree.json')).json();
-  T.commit = SIMC.replace(/^arc-dw-rise /, '');
+  T.commit = SIMC.replace(/^arc-simc /, '');
   const P = { char: {}, text: {} };
   // Real icons (extracted from the game install) and tooltips (resolved from simc's 12.2 data).
-  const [icons, tips, tlIcons, builds122, gearData, worn, specIcons] = await Promise.all([fetch('data/icons.json').then((r) => r.json()), fetch('data/tooltips.json').then((r) => r.json()), fetch('data/tl_icons.json').then((r) => r.json()),
+  const [icons, tips, tlIcons, builds122, gearData, worn, specIcons, fixList] = await Promise.all([fetch('data/icons.json').then((r) => r.json()), fetch('data/tooltips.json').then((r) => r.json()), fetch('data/tl_icons.json').then((r) => r.json()),
     fetch('data/builds.json').then((r) => r.json()).catch(() => ({ builds: [] })), fetch('data/gear.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
     fetch('data/worn.json').then((r) => r.json()).catch(() => ({ chars: {}, items: {}, sets: {} })),
     // Pictures of every other spec's spells.
-    fetch('data/spec_icons.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}))]);
+    fetch('data/spec_icons.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
+    // Every spell fix by spec, the same file SimC vs In-Game reads.
+    fetch('data/fix_list.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}))]);
+  const FIXED = fixedSpecs(fixList), simcDay = fixList.simc_date ? new Date(fixList.simc_date + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
   // The gear sets a build can wear besides its profile's own (data from design/gear/import_gear.mjs).
   const gearSets = gearData.sets || [], cards = (builds122.builds || []).map((b) => {
     const own = gearSets.filter((g) => g.builds[b.id]).map(({ id, label, tier }) => ({ id, label, tier }));
@@ -331,8 +348,9 @@ function copyWhenReady(urlP) {
   const { BY_ID, maxRank, SPECS, PLAIN } = lib;
   // The entry of an actor (actorsIn), and of an input: its first actor's. No actor at all is the page as it opens.
   const entryOf = (a) => Object.assign({}, PLAIN, SPECS.find((e) => e.cls === a.cls && (a.spec ? e.spec.includes(a.spec) : a.id ? e.id === a.id : e === SPECS[0])));
-  // Which engine an input runs on: the one with the other specs' fixes only on 12.2 data, for a spec that has some, and never with an actor nobody checked it for.
-  const engineOf = (text, ptr) => { const all = specIn(text).actors.map(entryOf); return ptr && SPEC_WASM && all.some((e) => e.engine === 'specs') && all.every((e) => e.engine === 'specs' || e.id === SPECS[0].id) ? 'specs' : ''; };
+  // Which engine an input runs on: ours for everything on 12.2 data and for Enhancement on Live, SimC's own on Live as soon as one actor is another spec.
+  const engineOf = (text, ptr) => (!ptr && LIVE_WASM && specIn(text).actors.some((a) => entryOf(a).id !== SPECS[0].id) ? 'live' : '');
+  const hasFixes = (a) => !!a && FIXED.has((GAME_SPECS[a.cls] || {})[a.spec] || a.id);
   const known = new Map();
   const specIn = (text) => {
     const t = String(text || '');
@@ -373,7 +391,7 @@ function copyWhenReady(urlP) {
   async function lookAt(text, ptr, gear) {
     const args = [...(ptr ? ['ptr=1'] : []), '@profile', 'iterations=1', 'threads=1', 'max_time=1', 'json2=/check.json', ...(gear ? ['debug=1', 'output=/check.txt'] : [])];
     const read = onData(text, ptr).split('\n').filter((l) => !NOT_READ.test(l)).join('\n');
-    const [r, pool] = await Promise.all([runSim(read, args, gear ? ['/check.json', '/check.txt'] : ['/check.json']), gear ? itemTable() : null]);
+    const [r, pool] = await Promise.all([runSim(read, args, gear ? ['/check.json', '/check.txt'] : ['/check.json'], null, engineOf(text, ptr)), gear ? itemTable() : null]);
     let players;
     const none = (r.stderr || []).some((l) => NO_SIM.test(l));
     // The helpers simc puts beside an Augmentation Evoker have no spec.
@@ -737,7 +755,7 @@ function copyWhenReady(urlP) {
       const s = this.state, ran = s.ran;
       const ids = new Set(ran.actors.map((a) => a.build));
       const p = { v: 1, m: ran.mode, d: ran.data, t: ran.targets, i: ran.iters, f: ran.fight, dw: ran.dw ? 1 : 0, ad: ran.ad ? 1 : 0,
-        p: DEFAULTS[s.profile] ? s.profile : stripProfile(s.profileText), at: s.ranAt || Date.now(), e: (s.shared && s.linkEngine) || (s.ran && s.ran.engine ? SPEC_SIMC : SIMC) };
+        p: DEFAULTS[s.profile] ? s.profile : stripProfile(s.profileText), at: s.ranAt || Date.now(), e: (s.shared && s.linkEngine) || (s.ran && s.ran.engine ? LIVE_SIMC : SIMC) };
       if (ran.mode === 'advanced' && s.advText != null) p.x = stripProfile(s.advText);
       if (ran.mode !== 'compare' && ran.tier) p.tr = ran.tier;
       // Which of the card's builds was loaded, also where the set itself does nothing (live data, Compare's base).
@@ -1112,10 +1130,12 @@ function copyWhenReady(urlP) {
       const ptr = s.data === 'ptr', noSim = mode === 'advanced' && s.advText != null ? !!(this.adv && this.adv.none) : s.charNone;
       if (!spec.switches.length && !spec.tabs.length && !noSim) {
         // A result says what it ran on, the setup what it would run on.
-        const shown = s.screen === 'result', at = shown ? ran.data === 'ptr' : ptr, fixed = shown ? (s.shared && s.linkEngine ? s.linkEngine === SPEC_SIMC : !!ran.engine) : !!engineOf(this.shownText(), ptr);
-        v.specNotes = [{ text: "Runs on SimC Lab's engine" + (fixed ? ' with our ' + who + ' fixes.' : spec.engine && SPEC_WASM ? (at ? '. No spell fixes here: another spec in this input has none yet.' : '. Our ' + who + ' fixes are for 12.2 data.') : '. No spell fixes for ' + who + ' yet.') }];
+        // An opened link ran on the engine it names, and only today's list is here: arc-all-specs held fixes for every spec it ran, of another one the line says no more than whose it is.
+        const shown = s.screen === 'result', at = shown ? ran.data === 'ptr' : ptr, link = shown && s.shared && s.linkEngine && ![SIMC, LIVE_SIMC].includes(s.linkEngine) ? s.linkEngine : '', fixed = hasFixes(specIn(this.shownText()).first);
+        v.specNotes = [{ text: link ? "Runs on SimC Lab's engine" + (/^arc-all-specs /.test(link) ? ' with our ' + who + ' fixes.' : '.')
+          : (at || !LIVE_WASM ? "Runs on SimC Lab's engine" + (at && fixed ? ' with our ' + who + ' fixes.' : '.') : "Live data runs on SimC's own version" + (simcDay ? ' of ' + simcDay : '') + '.') + (!fixed ? ' No spell fixes for ' + who + ' yet.' : at ? '' : ' Our ' + who + ' fixes are for 12.2 data.') }];
       }
-      v.sourceHref = 'https://github.com/ArcSim/simc-lab'; v.engineHref = 'https://github.com/ArcSim/simc/tree/arc-dw-rise'; v.specsHref = SPEC_WASM ? 'https://github.com/ArcSim/simc/tree/arc-all-specs' : '';
+      v.sourceHref = 'https://github.com/ArcSim/simc-lab'; v.engineHref = 'https://github.com/ArcSim/simc/tree/arc-simc'; v.liveHref = LIVE_WASM && fixList.simc ? 'https://github.com/simulationcraft/simc/tree/' + fixList.simc : '';
       v.discordHref = 'https://discord.gg/yMZmnFjUTd';
       v.toGuide = this.guideLink(''); v.toSb = this.guideLink('#stormbringer'); v.toTt = this.guideLink('#totemic');
       v.importText = s.profileText;
@@ -1140,7 +1160,7 @@ function copyWhenReady(urlP) {
       if (live) v.simLine = LIVE_WHY[live];
       if (s.error) v.simLine = s.error;
       v.progressText = s.progress; v.progressSub = fmt(s.iters) + ' iterations, all CPU cores';
-      const engine = (s.shared && s.linkEngine) || (ran.engine ? SPEC_SIMC : SIMC);
+      const engine = (s.shared && s.linkEngine) || (ran.engine ? LIVE_SIMC : SIMC);
       const meta = [ran.data === 'ptr' ? '12.2 PTR data' : 'Live data', FIGHTS[ran.fight] || 'Patchwerk', ran.targets + (ran.targets === 1 ? ' target' : ' targets'), fmt(ran.iters || s.iters) + ' iterations', 'simc ' + engine];
       v.resultMeta = meta.join(' · ');
       const res = s.qres || s.cres;
