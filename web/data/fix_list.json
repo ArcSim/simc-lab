@@ -1,5 +1,5 @@
 {
- "engine": "f793a04865334cf304d301ae16eef23ad5e87312",
+ "engine": "a2e8794350e18e417c9a2b91a384178a51bdf01b",
  "branch": "arc-simc",
  "simc": "18c3378f0a4f7294b52e3bf018009dd3b9722cb7",
  "simc_date": "2026-12-28",
@@ -156,6 +156,17 @@
    "id": "rl",
    "spec": "enhancement",
    "name": "Ride the Lightning",
+   "state": "In our engine",
+   "commits": [
+    "5dd074ab17224bbdc3ed10ef5cd343db94e9880b"
+   ],
+   "date": "2026-12-27",
+   "link": "https://github.com/ArcSim/simc/commit/5dd074ab17224bbdc3ed10ef5cd343db94e9880b"
+  },
+  {
+   "id": "rl_repeat",
+   "spec": "enhancement",
+   "name": "Ride the Lightning: repeats and free strikes",
    "state": "In our engine",
    "commits": [
     "5dd074ab17224bbdc3ed10ef5cd343db94e9880b"
@@ -550,10 +561,21 @@
    "name": "Hammer of Light",
    "state": "In our engine",
    "commits": [
-    "841b8b9af0070322a62ec3b83e117701f0e7e909"
+    "ddf05d50ae93d8d52b1ac5aeb7a32a7e556a21c5"
    ],
-   "date": "2026-12-28",
-   "link": "https://github.com/ArcSim/simc/commit/841b8b9af0070322a62ec3b83e117701f0e7e909"
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/ddf05d50ae93d8d52b1ac5aeb7a32a7e556a21c5"
+  },
+  {
+   "id": "pal_howjud",
+   "spec": "retribution",
+   "name": "Hammer of Wrath's Judgment",
+   "state": "In our engine",
+   "commits": [
+    "a2e8794350e18e417c9a2b91a384178a51bdf01b"
+   ],
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/a2e8794350e18e417c9a2b91a384178a51bdf01b"
   },
   {
    "id": "pal_csm",
@@ -561,10 +583,10 @@
    "name": "Crusading Strikes",
    "state": "In our engine",
    "commits": [
-    "aabf2d90eb3b5a03e2e68f9f9bf45f1cb45533c2"
+    "af247c82ac5c94fdf685fafa4cdb46caf5c6327e"
    ],
-   "date": "2026-12-28",
-   "link": "https://github.com/ArcSim/simc/commit/aabf2d90eb3b5a03e2e68f9f9bf45f1cb45533c2"
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/af247c82ac5c94fdf685fafa4cdb46caf5c6327e"
   },
   {
    "id": "pal_reso",

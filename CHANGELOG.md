@@ -1,5 +1,14 @@
 # SimC Lab changelog
 
+## Dec 29, 2026
+
+- **Three fixes for Retribution** on 12.2 data, all from logs:
+  - Hammer of Light no longer gets the bonus of the Judgment it puts on enemies itself.
+  - Hammer of Wrath gives Judgment twice to every enemy except your target.
+  - Crusading Strikes gets 74% of your Mastery (was 75%).
+- **Templar** reads lower: on one target 0.8% with Season 3 4pc and 2% in Season 2 gear, on packs 1 to 4% depending on your talents.
+  **Herald** stays the same on one target and gains 0.6% on six with a pack build.
+
 ## Dec 28, 2026 (third update)
 
 - **Retribution, Herald of the Sun**, on 12.2 data: every hit that lands now uses up one stack of Blessing of An'she. Before, one cast used up all of
