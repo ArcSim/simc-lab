@@ -1,5 +1,10 @@
 # SimC Lab changelog
 
+## Dec 28, 2026 (third update)
+
+- **Retribution, Herald of the Sun**, on 12.2 data: every hit that lands now uses up one stack of Blessing of An'she. Before, one cast used up all of
+  them. Up to 0.4% more DPS.
+
 ## Dec 28, 2026 (second update)
 
 - **Spell fixes for 2 more specs** on 12.2 data: Balance and Unholy Death Knight.

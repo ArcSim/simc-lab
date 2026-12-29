@@ -1,5 +1,5 @@
 {
- "engine": "da27ec601ffb93f454fe9979e5aab153d7c92bba",
+ "engine": "f793a04865334cf304d301ae16eef23ad5e87312",
  "branch": "arc-simc",
  "simc": "18c3378f0a4f7294b52e3bf018009dd3b9722cb7",
  "simc_date": "2026-12-28",
@@ -631,6 +631,17 @@
    ],
    "date": "2026-12-28",
    "link": "https://github.com/ArcSim/simc/commit/33e34e4365c108df64949aae0ff56b9ce0fdcab9"
+  },
+  {
+   "id": "pal_anshe",
+   "spec": "retribution",
+   "name": "Blessing of An'she",
+   "state": "In our engine",
+   "commits": [
+    "f793a04865334cf304d301ae16eef23ad5e87312"
+   ],
+   "date": "2026-12-28",
+   "link": "https://github.com/ArcSim/simc/commit/f793a04865334cf304d301ae16eef23ad5e87312"
   },
   {
    "id": "pal_veng",
@@ -1307,10 +1318,11 @@
    "name": "Buffs on shadow clones",
    "state": "In our engine",
    "commits": [
-    "0c634fbc9f84c2a1dffe27df028cca518c794b35"
+    "0c634fbc9f84c2a1dffe27df028cca518c794b35",
+    "fc236d5fc1e32fee7e0fabef69f283e02825c468"
    ],
    "date": "2026-12-28",
-   "link": "https://github.com/ArcSim/simc/commit/0c634fbc9f84c2a1dffe27df028cca518c794b35"
+   "link": "https://github.com/ArcSim/simc/commit/fc236d5fc1e32fee7e0fabef69f283e02825c468"
   },
   {
    "id": "sub_cdgc",
