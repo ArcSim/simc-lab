@@ -1,5 +1,18 @@
 # SimC Lab changelog
 
+## Dec 29, 2026 (third update)
+
+- **Newer fixes for 5 specs** on 12.2 data, all from logs. What each one gains or loses with Season 3 4pc:
+  - **Balance:** Voidfire and Dreamsurge now come at the steady pace of the logs, 20 Voidfires for every 1,120 Astral Power you pay and
+    3 Dreamsurges for every 450. Keeper of the Grove is 0.3% lower on one target and 0.6% higher on six, Elune's Chosen 0.2% higher on both.
+  - **Arcane:** Overpowered Missiles gets likelier with every Clearcasting until it procs. 0.3 to 0.6% higher.
+  - **Shadow:** The Thing from Beyond now picks an enemy, so its Shadowy Apparitions can trigger Shadeburst. 0.4 to 0.5% higher on six
+    targets, Voidweaver also 0.2% higher on one.
+  - **Assassination:** a second Poison Bomb from the same Envenom is no longer lost. 0.3 to 0.4% higher on six targets.
+  - **Retribution:** Light Within gives 16.67% (was 16.5%), the repeat of Hammer of Wrath hits the enemy you cast it on, and Truth's Wake
+    raises Consecration, Divine Hammer and Empyrean Hammer without Burn to Ash too. With the usual talents your DPS stays about the same.
+- **Enhancement's** numbers stay the same.
+
 ## Dec 29, 2026 (second update)
 
 - **Spell fixes for 8 more specs** on 12.2 data, all from logs. That makes 24 specs with fixes. What each one gains or loses with Season 3 4pc:

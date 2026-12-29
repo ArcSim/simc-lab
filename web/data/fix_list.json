@@ -1,5 +1,5 @@
 {
- "engine": "e094f133661d89c2d90820d482a632e155280287",
+ "engine": "069fc0c033a345cc5db7788d2b8cf7f376e92f0e",
  "branch": "arc-simc",
  "simc": "2415d1e36115f35723552e0a72ada0032048c37f",
  "simc_date": "2026-12-29",
@@ -29,9 +29,9 @@
    "patch": "12.2 PTR, build 71601"
   },
   "shadow": {
-   "name": "SimC 1210-01 (Dec 27)",
-   "commit": "4b20b69c5",
-   "date": "Dec 27, 2026",
+   "name": "SimC 1210-01 (Dec 29)",
+   "commit": "2415d1e36",
+   "date": "Dec 29, 2026",
    "patch": "12.2 PTR, build 71601"
   },
   "retribution": {
@@ -532,9 +532,10 @@
    "name": "Shadeburst",
    "state": "In our engine",
    "commits": [
-    "2d87ee1eb19d7db8e30f6e8c9758719255e58396"
+    "2d87ee1eb19d7db8e30f6e8c9758719255e58396",
+    "d65f7598ff3c0552f99efd0ee9fed1db5de267d0"
    ],
-   "date": "2026-12-28",
+   "date": "2026-12-29",
    "link": "https://github.com/ArcSim/simc/commit/2d87ee1eb19d7db8e30f6e8c9758719255e58396"
   },
   {
@@ -642,9 +643,10 @@
    "name": "Divine Resonance",
    "state": "In our engine",
    "commits": [
-    "d3e4a2b9c3ddd6a8ed318a7ba928b802688b6676"
+    "d3e4a2b9c3ddd6a8ed318a7ba928b802688b6676",
+    "51d139624ecfbd8611d83f9cea7106c5c0d9dce3"
    ],
-   "date": "2026-12-28",
+   "date": "2026-12-29",
    "link": "https://github.com/ArcSim/simc/commit/d3e4a2b9c3ddd6a8ed318a7ba928b802688b6676"
   },
   {
@@ -697,9 +699,10 @@
    "name": "Light Within",
    "state": "In our engine",
    "commits": [
-    "33e34e4365c108df64949aae0ff56b9ce0fdcab9"
+    "33e34e4365c108df64949aae0ff56b9ce0fdcab9",
+    "069fc0c033a345cc5db7788d2b8cf7f376e92f0e"
    ],
-   "date": "2026-12-28",
+   "date": "2026-12-29",
    "link": "https://github.com/ArcSim/simc/commit/33e34e4365c108df64949aae0ff56b9ce0fdcab9"
   },
   {
@@ -741,9 +744,10 @@
    "name": "Divine Hammer",
    "state": "In our engine",
    "commits": [
-    "21125ea6e90bf842fcdefc25febb29fa01ab868e"
+    "21125ea6e90bf842fcdefc25febb29fa01ab868e",
+    "071d7e57681458112a8b9af29295ad67cffb1185"
    ],
-   "date": "2026-12-28",
+   "date": "2026-12-29",
    "link": "https://github.com/ArcSim/simc/commit/21125ea6e90bf842fcdefc25febb29fa01ab868e"
   },
   {
@@ -1141,9 +1145,10 @@
    "name": "Voidfire",
    "state": "In our engine",
    "commits": [
-    "81eecd05570e50e9a8f849e759dba01396ce1229"
+    "81eecd05570e50e9a8f849e759dba01396ce1229",
+    "00fe9d5497cededfda810b21dac838ab09a1bd44"
    ],
-   "date": "2026-12-28",
+   "date": "2026-12-29",
    "link": "https://github.com/ArcSim/simc/commit/81eecd05570e50e9a8f849e759dba01396ce1229"
   },
   {
@@ -1152,9 +1157,10 @@
    "name": "Dreamsurge",
    "state": "In our engine",
    "commits": [
-    "99609031455bc2656811b1f221ca352d2ceeee06"
+    "99609031455bc2656811b1f221ca352d2ceeee06",
+    "b9a9c3b748adddb096ba748150fcf508f5579cb2"
    ],
-   "date": "2026-12-28",
+   "date": "2026-12-29",
    "link": "https://github.com/ArcSim/simc/commit/99609031455bc2656811b1f221ca352d2ceeee06"
   },
   {
@@ -1510,6 +1516,17 @@
    "date": "Dec 28",
    "simc": "293d4f571",
    "link": "https://github.com/simulationcraft/simc/commit/293d4f571"
+  },
+  {
+   "id": "arc_op",
+   "spec": "arcane",
+   "name": "Overpowered Missiles",
+   "state": "In our engine",
+   "commits": [
+    "5f17fc83897de59acb04f82d44a31e0cf4c89983"
+   ],
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/5f17fc83897de59acb04f82d44a31e0cf4c89983"
   },
   {
    "id": "phoenix_met",
@@ -1976,17 +1993,6 @@
    ],
    "date": "2026-12-29",
    "link": "https://github.com/ArcSim/simc/commit/0bf1560619a783a72bc6d27609562aa2aa2fe9c9"
-  },
-  {
-   "id": "ass_bomb",
-   "spec": "assassination",
-   "name": "Poison Bomb",
-   "state": "In our engine",
-   "commits": [
-    "58f9da3cfb7732efa62b0b04ef8a1683a725b61f"
-   ],
-   "date": "2026-12-29",
-   "link": "https://github.com/ArcSim/simc/commit/58f9da3cfb7732efa62b0b04ef8a1683a725b61f"
   },
   {
    "id": "ass_purse",

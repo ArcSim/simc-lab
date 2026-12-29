@@ -35,5 +35,6 @@ createServer((req, res) => {
   const headers = { 'Content-Type': TYPES[extname(file)] || 'application/octet-stream', 'Content-Length': st.size, 'Cache-Control': 'no-store' };
   if (ISOLATE) { headers['Cross-Origin-Opener-Policy'] = 'same-origin'; headers['Cross-Origin-Embedder-Policy'] = 'require-corp'; }
   res.writeHead(200, headers);
-  createReadStream(file).pipe(res);
+  // A read the PC refuses for a moment ends this request, not the whole page.
+  createReadStream(file).on('error', (e) => { console.log('read failed', file, e.code); res.destroy(); }).pipe(res);
 }).listen(PORT, HOST, () => console.log(`SimC Lab dev server on http://${HOST}:${PORT}/ (isolation ${ISOLATE ? 'on' : 'off'})`));
