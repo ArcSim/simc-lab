@@ -1,5 +1,23 @@
 # SimC Lab changelog
 
+## Dec 29, 2026 (second update)
+
+- **Spell fixes for 8 more specs** on 12.2 data, all from logs. That makes 24 specs with fixes. What each one gains or loses with Season 3 4pc:
+  - **Feral:** 9 to 14% higher on six targets. On one target 3 to 4% higher, or 7 to 8% if your rotation presses Void Slash. SimC does not have its
+    Season 3 set yet, SimC Lab now does.
+  - **Devastation:** 2 to 2.5% higher on one target, about 1% higher on six.
+  - **Survival:** 1 to 1.6% higher on one target, 2 to 2.5% higher on six.
+  - **Destruction:** 0.7% higher on one target, the same on six.
+  - **Windwalker:** up to 0.2% higher on one target, 0.4% higher on six.
+  - **Marksmanship:** 0.1% lower on one target. On six, Dark Ranger is 1.2% higher and Sentinel 0.6% lower.
+  - **Assassination:** 0.1 to 0.2% lower on one target, 1.7% lower on six.
+  - **Fury:** Thane is 0.6% higher and Slayer 0.7% lower on one target. Both are 5% lower on six.
+- **Arms, Slayer:** 0.4% lower on six targets. Reap the Storm from Cleave now starts at a lower chance that grows until it procs.
+- **Balance** now runs on 12.2 data without a rotation in your text. Before, it stopped with an error.
+- **Beast Mastery, Dark Ranger:** 0.2 to 0.3% lower on nine or more targets.
+- **Devourer** without Demonic Intensity and **Fire** without Rondurmancy have corrected numbers. Other builds stay the same.
+- **SimC's own changes up to Dec 29** are in, for every spec. Enhancement's numbers stay the same.
+
 ## Dec 29, 2026
 
 - **Three fixes for Retribution** on 12.2 data, all from logs:

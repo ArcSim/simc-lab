@@ -1,8 +1,8 @@
 {
- "engine": "a2e8794350e18e417c9a2b91a384178a51bdf01b",
+ "engine": "e094f133661d89c2d90820d482a632e155280287",
  "branch": "arc-simc",
- "simc": "18c3378f0a4f7294b52e3bf018009dd3b9722cb7",
- "simc_date": "2026-12-28",
+ "simc": "2415d1e36115f35723552e0a72ada0032048c37f",
+ "simc_date": "2026-12-29",
  "measured": {
   "enhancement": {
    "name": "SimC 1210-01 (Dec 27)",
@@ -35,9 +35,9 @@
    "patch": "12.2 PTR, build 71601"
   },
   "retribution": {
-   "name": "SimC 1210-01 (Dec 27)",
-   "commit": "4b20b69c5",
-   "date": "Dec 27, 2026",
+   "name": "SimC 1210-01 (Dec 28)",
+   "commit": "18c3378f0",
+   "date": "Dec 28, 2026",
    "patch": "12.2 PTR, build 71601"
   },
   "havoc": {
@@ -47,9 +47,9 @@
    "patch": "12.2 PTR, build 71601"
   },
   "devourer": {
-   "name": "SimC 1210-01 (Dec 27)",
-   "commit": "4b20b69c5",
-   "date": "Dec 27, 2026",
+   "name": "SimC 1210-01 (Dec 28)",
+   "commit": "18c3378f0",
+   "date": "Dec 28, 2026",
    "patch": "12.2 PTR, build 71601"
   },
   "arms": {
@@ -89,15 +89,63 @@
    "patch": "12.2 PTR, build 71601"
   },
   "fire": {
-   "name": "SimC 1210-01 (Dec 27)",
-   "commit": "4b20b69c5",
-   "date": "Dec 27, 2026",
+   "name": "SimC 1210-01 (Dec 28)",
+   "commit": "18c3378f0",
+   "date": "Dec 28, 2026",
    "patch": "12.2 PTR, build 71601"
   },
   "frost": {
    "name": "SimC 1210-01 (Dec 27)",
    "commit": "4b20b69c5",
    "date": "Dec 27, 2026",
+   "patch": "12.2 PTR, build 71601"
+  },
+  "fury": {
+   "name": "SimC 1210-01 (Dec 28)",
+   "commit": "18c3378f0",
+   "date": "Dec 28, 2026",
+   "patch": "12.2 PTR, build 71601"
+  },
+  "destruction": {
+   "name": "SimC 1210-01 (Dec 28)",
+   "commit": "18c3378f0",
+   "date": "Dec 28, 2026",
+   "patch": "12.2 PTR, build 71601"
+  },
+  "feral": {
+   "name": "SimC 1210-01 (Dec 28)",
+   "commit": "18c3378f0",
+   "date": "Dec 28, 2026",
+   "patch": "12.2 PTR, build 71601"
+  },
+  "assassination": {
+   "name": "SimC 1210-01 (Dec 28)",
+   "commit": "18c3378f0",
+   "date": "Dec 28, 2026",
+   "patch": "12.2 PTR, build 71601"
+  },
+  "marksmanship": {
+   "name": "SimC 1210-01 (Dec 28)",
+   "commit": "18c3378f0",
+   "date": "Dec 28, 2026",
+   "patch": "12.2 PTR, build 71601"
+  },
+  "devastation": {
+   "name": "SimC 1210-01 (Dec 28)",
+   "commit": "18c3378f0",
+   "date": "Dec 28, 2026",
+   "patch": "12.2 PTR, build 71601"
+  },
+  "survival": {
+   "name": "SimC 1210-01 (Dec 28)",
+   "commit": "18c3378f0",
+   "date": "Dec 28, 2026",
+   "patch": "12.2 PTR, build 71601"
+  },
+  "windwalker": {
+   "name": "SimC 1210-01 (Dec 28)",
+   "commit": "18c3378f0",
+   "date": "Dec 28, 2026",
    "patch": "12.2 PTR, build 71601"
   }
  },
@@ -847,9 +895,10 @@
    "name": "The Hunt",
    "state": "In our engine",
    "commits": [
-    "87ac42126176dcb2d9c8ecba2335b0169d309943"
+    "87ac42126176dcb2d9c8ecba2335b0169d309943",
+    "776cea0fa49b341158dc3acf4d286e48745f8d14"
    ],
-   "date": "2026-12-28",
+   "date": "2026-12-29",
    "link": "https://github.com/ArcSim/simc/commit/87ac42126176dcb2d9c8ecba2335b0169d309943"
   },
   {
@@ -924,9 +973,10 @@
    "name": "Reap the Storm",
    "state": "In our engine",
    "commits": [
-    "5d76b1c473637d521cfd3636354c05d39654be38"
+    "5d76b1c473637d521cfd3636354c05d39654be38",
+    "3dc1bd8ca031e3af79f34e3c375f6cacd40e5ade"
    ],
-   "date": "2026-12-28",
+   "date": "2026-12-29",
    "link": "https://github.com/ArcSim/simc/commit/5d76b1c473637d521cfd3636354c05d39654be38"
   },
   {
@@ -1068,9 +1118,10 @@
    "state": "In our engine",
    "commits": [
     "5bcdd1b578796c329f6e63bdec543e03dea2a755",
-    "da27ec601ffb93f454fe9979e5aab153d7c92bba"
+    "da27ec601ffb93f454fe9979e5aab153d7c92bba",
+    "22949bdec83b1baad0b0b4932cc065d09a97ab65"
    ],
-   "date": "2026-12-28",
+   "date": "2026-12-29",
    "link": "https://github.com/ArcSim/simc/commit/5bcdd1b578796c329f6e63bdec543e03dea2a755"
   },
   {
@@ -1499,9 +1550,10 @@
    "name": "Arcane Phoenix: how many spells",
    "state": "In our engine",
    "commits": [
-    "424f8fecf6274d0ff36486bb67310b21387fe071"
+    "424f8fecf6274d0ff36486bb67310b21387fe071",
+    "02893e8393e7ddef2dd7c0a8a186697690aba11c"
    ],
-   "date": "2026-12-28",
+   "date": "2026-12-29",
    "link": "https://github.com/ArcSim/simc/commit/424f8fecf6274d0ff36486bb67310b21387fe071"
   },
   {
@@ -1563,9 +1615,10 @@
    "name": "Spellfire Spheres",
    "state": "In our engine",
    "commits": [
-    "1561909bd20c97438c58abf35d5b213fed6930ac"
+    "1561909bd20c97438c58abf35d5b213fed6930ac",
+    "7bf67afa549c3bc6d1fd97c5e7d9567423da58fd"
    ],
-   "date": "2026-12-28",
+   "date": "2026-12-29",
    "link": "https://github.com/ArcSim/simc/commit/1561909bd20c97438c58abf35d5b213fed6930ac"
   },
   {
@@ -1615,9 +1668,10 @@
    "name": "Arcane Phoenix: how many spells",
    "state": "In our engine",
    "commits": [
-    "424f8fecf6274d0ff36486bb67310b21387fe071"
+    "424f8fecf6274d0ff36486bb67310b21387fe071",
+    "02893e8393e7ddef2dd7c0a8a186697690aba11c"
    ],
-   "date": "2026-12-28",
+   "date": "2026-12-29",
    "link": "https://github.com/ArcSim/simc/commit/424f8fecf6274d0ff36486bb67310b21387fe071"
   },
   {
@@ -1755,6 +1809,449 @@
    "date": "Dec 28",
    "simc": "6b835ac74",
    "link": "https://github.com/simulationcraft/simc/commit/6b835ac74"
+  },
+  {
+   "id": "fury_vb",
+   "spec": "fury",
+   "name": "Void Blast",
+   "state": "In our engine",
+   "commits": [
+    "b3962dfbe79a0aa6cbe2b637e7c2a8d640a50d12"
+   ],
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/b3962dfbe79a0aa6cbe2b637e7c2a8d640a50d12"
+  },
+  {
+   "id": "fury_tc",
+   "spec": "fury",
+   "name": "Thunder Blast and Thunder Clap",
+   "state": "In our engine",
+   "commits": [
+    "29c3ccbb4f8cbda14cab8a2606572b703f36de8e"
+   ],
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/29c3ccbb4f8cbda14cab8a2606572b703f36de8e"
+  },
+  {
+   "id": "fury_reap",
+   "spec": "fury",
+   "name": "Reap the Storm",
+   "state": "In our engine",
+   "commits": [
+    "8fa7db8e03fd3e4db0804727e5941050dd751a34"
+   ],
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/8fa7db8e03fd3e4db0804727e5941050dd751a34"
+  },
+  {
+   "id": "fury_ruin",
+   "spec": "fury",
+   "name": "Rampaging Ruin and Ground Current",
+   "state": "In our engine",
+   "commits": [
+    "db3edbf3eccdf2c73082e53964f8a5cb6f10e4c5"
+   ],
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/db3edbf3eccdf2c73082e53964f8a5cb6f10e4c5"
+  },
+  {
+   "id": "fury_cb",
+   "spec": "fury",
+   "name": "Lightning Strikes from Crushing Blow",
+   "state": "In our engine",
+   "commits": [
+    "8bfafa6e99bf0a0dd2d95e963e82b397ce0a4e6c"
+   ],
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/8bfafa6e99bf0a0dd2d95e963e82b397ce0a4e6c"
+  },
+  {
+   "id": "fury_rb",
+   "spec": "fury",
+   "name": "Raging Blow's reset",
+   "state": "In our engine",
+   "commits": [
+    "cc280573d5eaf0d8d8d9495ffe80e3b9d7e256ba"
+   ],
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/cc280573d5eaf0d8d8d9495ffe80e3b9d7e256ba"
+  },
+  {
+   "id": "fury_hack",
+   "spec": "fury",
+   "name": "Hack and Slash",
+   "state": "In our engine",
+   "commits": [
+    "0a6d1c43c7574898fedac9b1f38296b72af5735e"
+   ],
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/0a6d1c43c7574898fedac9b1f38296b72af5735e"
+  },
+  {
+   "id": "fury_bst",
+   "spec": "fury",
+   "name": "Bladestorm",
+   "state": "In our engine",
+   "commits": [
+    "2d1845b0827d59e3dcc3650fe8394d750efc16a9"
+   ],
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/2d1845b0827d59e3dcc3650fe8394d750efc16a9"
+  },
+  {
+   "id": "fury_tb",
+   "spec": "fury",
+   "name": "Thunder Blast from Bloodthirst",
+   "state": "In our engine",
+   "commits": [
+    "2e711525f1ceab9b1103a25d3c9cc750dbece726"
+   ],
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/2e711525f1ceab9b1103a25d3c9cc750dbece726"
+  },
+  {
+   "id": "des_wild",
+   "spec": "destruction",
+   "name": "Wild Magic",
+   "state": "In our engine",
+   "commits": [
+    "6a79be8dd0f9e877a8062b721d4edd434820991d",
+    "9b0eff48b8b8ede033f28c75bf014d0dc9fec2c2"
+   ],
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/6a79be8dd0f9e877a8062b721d4edd434820991d"
+  },
+  {
+   "id": "feral_set",
+   "spec": "feral",
+   "name": "Void Slash and Void-Shrouded Claws",
+   "state": "In our engine",
+   "commits": [
+    "6d46c65cb6e2ca23d0e4bd09193e863358ad2fc4",
+    "255af9c0126f159bbce015449b84175632953c3f"
+   ],
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/6d46c65cb6e2ca23d0e4bd09193e863358ad2fc4"
+  },
+  {
+   "id": "fer_ravage",
+   "spec": "feral",
+   "name": "Ravage's procs",
+   "state": "In our engine",
+   "commits": [
+    "1e64a18288aa4dafcb1b9943a6b7fa28eea6d0df"
+   ],
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/1e64a18288aa4dafcb1b9943a6b7fa28eea6d0df"
+  },
+  {
+   "id": "fer_twin",
+   "spec": "feral",
+   "name": "Twin Claw",
+   "state": "In our engine",
+   "commits": [
+    "6ad71d022c6155465ad20f4ff18974fc1da5b25f"
+   ],
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/6ad71d022c6155465ad20f4ff18974fc1da5b25f"
+  },
+  {
+   "id": "ass_spatter",
+   "spec": "assassination",
+   "name": "Caustic Spatter",
+   "state": "In our engine",
+   "commits": [
+    "1c4b312f171e88ad6b1443efd5d35293f6dd6606"
+   ],
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/1c4b312f171e88ad6b1443efd5d35293f6dd6606"
+  },
+  {
+   "id": "ass_ct",
+   "spec": "assassination",
+   "name": "Crimson Tempest",
+   "state": "In our engine",
+   "commits": [
+    "0bf1560619a783a72bc6d27609562aa2aa2fe9c9"
+   ],
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/0bf1560619a783a72bc6d27609562aa2aa2fe9c9"
+  },
+  {
+   "id": "ass_bomb",
+   "spec": "assassination",
+   "name": "Poison Bomb",
+   "state": "In our engine",
+   "commits": [
+    "58f9da3cfb7732efa62b0b04ef8a1683a725b61f"
+   ],
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/58f9da3cfb7732efa62b0b04ef8a1683a725b61f"
+  },
+  {
+   "id": "ass_purse",
+   "spec": "assassination",
+   "name": "Overflowing Purse",
+   "state": "In our engine",
+   "commits": [
+    "100d8139b7162104e73194b1921843de8fd0a64f"
+   ],
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/100d8139b7162104e73194b1921843de8fd0a64f"
+  },
+  {
+   "id": "mm_powder",
+   "spec": "marksmanship",
+   "name": "Bleak Powder",
+   "state": "In our engine",
+   "commits": [
+    "64dd5b8d06ebe2e92c596af64fcf6133771d3315"
+   ],
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/64dd5b8d06ebe2e92c596af64fcf6133771d3315"
+  },
+  {
+   "id": "mm_death",
+   "spec": "marksmanship",
+   "name": "Deathblow",
+   "state": "In our engine",
+   "commits": [
+    "9628d445be024b1a02384bd3aa9f2c420b8d8664"
+   ],
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/9628d445be024b1a02384bd3aa9f2c420b8d8664"
+  },
+  {
+   "id": "mm_surge",
+   "spec": "marksmanship",
+   "name": "Surging Shots",
+   "state": "In our engine",
+   "commits": [
+    "73c88f85a887f339d2ced2d1b376942a341c6429"
+   ],
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/73c88f85a887f339d2ced2d1b376942a341c6429"
+  },
+  {
+   "id": "mm_quiver",
+   "spec": "marksmanship",
+   "name": "Windrunner Quiver",
+   "state": "In our engine",
+   "commits": [
+    "82c318adc1ac954926c6a2c1e097a9ce35afd119"
+   ],
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/82c318adc1ac954926c6a2c1e097a9ce35afd119"
+  },
+  {
+   "id": "mm_splash",
+   "spec": "marksmanship",
+   "name": "Explosive Shot",
+   "state": "In our engine",
+   "commits": [
+    "615d8d51680826cdaf6d313b20be59320075346d",
+    "997461a4b95e58a41ed196bdac4235b1b2b5bfa3"
+   ],
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/615d8d51680826cdaf6d313b20be59320075346d"
+  },
+  {
+   "id": "dev_burn",
+   "spec": "devastation",
+   "name": "Burnout",
+   "state": "In our engine",
+   "commits": [
+    "c1136a100acff42dbfed4ebb26d23769b6fc49eb"
+   ],
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/c1136a100acff42dbfed4ebb26d23769b6fc49eb"
+  },
+  {
+   "id": "dev_unb",
+   "spec": "devastation",
+   "name": "Unbound Flame",
+   "state": "In our engine",
+   "commits": [
+    "46f8bdcf8158c79fab7cdc1845fbbe11db1c754c"
+   ],
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/46f8bdcf8158c79fab7cdc1845fbbe11db1c754c"
+  },
+  {
+   "id": "dev_bomb",
+   "spec": "devastation",
+   "name": "Bombardments",
+   "state": "In our engine",
+   "commits": [
+    "dabc334a389fa524785627dd5fe4eb805b88195f"
+   ],
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/dabc334a389fa524785627dd5fe4eb805b88195f"
+  },
+  {
+   "id": "dev_squad",
+   "spec": "devastation",
+   "name": "Command Squadron",
+   "state": "In our engine",
+   "commits": [
+    "2b5b933ebaa0d3ec8657211543d8efadeed1016d"
+   ],
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/2b5b933ebaa0d3ec8657211543d8efadeed1016d"
+  },
+  {
+   "id": "dev_eb",
+   "spec": "devastation",
+   "name": "Essence Burst",
+   "state": "In our engine",
+   "commits": [
+    "58252cca4cc216901607faeea41b3e9b89d91738"
+   ],
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/58252cca4cc216901607faeea41b3e9b89d91738"
+  },
+  {
+   "id": "sv_pet",
+   "spec": "survival",
+   "name": "Takedown on your pets",
+   "state": "In our engine",
+   "commits": [
+    "705cd6bd0bd0b5293293ca01af45fbd578b4dca7"
+   ],
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/705cd6bd0bd0b5293293ca01af45fbd578b4dca7"
+  },
+  {
+   "id": "sv_wyv",
+   "spec": "survival",
+   "name": "Wyvern's Cry",
+   "state": "In our engine",
+   "commits": [
+    "b61a0fac875e62709d1c963730bafb9d0bdd8044"
+   ],
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/b61a0fac875e62709d1c963730bafb9d0bdd8044"
+  },
+  {
+   "id": "sv_claw",
+   "spec": "survival",
+   "name": "Your pet's Focus",
+   "state": "In our engine",
+   "commits": [
+    "f2a7d7ec364298b989a4c7fd16c0fd77db257c1e"
+   ],
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/f2a7d7ec364298b989a4c7fd16c0fd77db257c1e"
+  },
+  {
+   "id": "sv_shell",
+   "spec": "survival",
+   "name": "Shellshock",
+   "state": "In our engine",
+   "commits": [
+    "1223294ea64f0c9971aaae85d8bcd23adcdae829"
+   ],
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/1223294ea64f0c9971aaae85d8bcd23adcdae829"
+  },
+  {
+   "id": "sv_swipe",
+   "spec": "survival",
+   "name": "Raptor Swipe",
+   "state": "In our engine",
+   "commits": [
+    "f44ff458993925fcf6ad8de7246d180342f3f05a"
+   ],
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/f44ff458993925fcf6ad8de7246d180342f3f05a"
+  },
+  {
+   "id": "sv_mark",
+   "spec": "survival",
+   "name": "Sentinel's Mark",
+   "state": "In our engine",
+   "commits": [
+    "d0aac15bf00e3a689a289dae7c36c988c55b1d5c"
+   ],
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/d0aac15bf00e3a689a289dae7c36c988c55b1d5c"
+  },
+  {
+   "id": "sv_tdown",
+   "spec": "survival",
+   "name": "Takedown",
+   "state": "In our engine",
+   "commits": [
+    "39ea24a6fc8860b71d82977b3d6a2b5768183c17"
+   ],
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/39ea24a6fc8860b71d82977b3d6a2b5768183c17"
+  },
+  {
+   "id": "sv_fangs",
+   "spec": "survival",
+   "name": "Sharpened Fangs",
+   "state": "In our engine",
+   "commits": [
+    "a590c75cf9f55fc3f33d9f80602f9bf2de94ce3d"
+   ],
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/a590c75cf9f55fc3f33d9f80602f9bf2de94ce3d"
+  },
+  {
+   "id": "ww_rwk",
+   "spec": "windwalker",
+   "name": "Rushing Wind Kick from Blackout Kick!",
+   "state": "In our engine",
+   "commits": [
+    "f866a1c5b584eb369cbb1da289a05c817f3ddb64"
+   ],
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/f866a1c5b584eb369cbb1da289a05c817f3ddb64"
+  },
+  {
+   "id": "ww_set4",
+   "spec": "windwalker",
+   "name": "Rushing Wind Kick from Fists of Fury",
+   "state": "In our engine",
+   "commits": [
+    "46f439d1eae7a26091d212d4534e9d5618d8e8f9"
+   ],
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/46f439d1eae7a26091d212d4534e9d5618d8e8f9"
+  },
+  {
+   "id": "ww_zstomp",
+   "spec": "windwalker",
+   "name": "Zenith Stomp",
+   "state": "In our engine",
+   "commits": [
+    "a6fbae8cef13319c88276c5d930c51af96bfb2c2"
+   ],
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/a6fbae8cef13319c88276c5d930c51af96bfb2c2"
+  },
+  {
+   "id": "ww_heel",
+   "spec": "windwalker",
+   "name": "Skyfire Heel from Rushing Wind Kick",
+   "state": "In our engine",
+   "commits": [
+    "b38cb7994fe1c20422ba6a4a8f3858bd76ba95c5"
+   ],
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/b38cb7994fe1c20422ba6a4a8f3858bd76ba95c5"
+  },
+  {
+   "id": "ww_combo",
+   "spec": "windwalker",
+   "name": "Hit Combo",
+   "state": "In our engine",
+   "commits": [
+    "252d144d0adb1f38593a28ab0dbcdd6067c0b59f"
+   ],
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/252d144d0adb1f38593a28ab0dbcdd6067c0b59f"
   }
  ]
 }
