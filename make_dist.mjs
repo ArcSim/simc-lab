@@ -32,7 +32,9 @@ if (TWO && existsSync(LIVE_FROM) && statSync(join(LIVE, 'simc.wasm')).mtimeMs < 
 // The fix list names the engine it was made for, and SimC's version under it.
 const FIXES = JSON.parse(readFileSync(join(WEB, 'data', 'fix_list.json'), 'utf8'));
 if (FIXES.engine !== COMMIT) throw new Error(`fix_list.json is for ${FIXES.engine.slice(0, 9)}, the engine is ${COMMIT.slice(0, 9)}`);
-if (TWO && FIXES.simc !== LIVE_COMMIT) throw new Error(`fix_list.json stands on SimC ${FIXES.simc.slice(0, 9)}, build-wasm-live is ${LIVE_COMMIT.slice(0, 9)}`);
+// live_hold.json keeps Live on an older SimC while the newest one has a known mistake.
+const HOLD = join(HERE, 'live_hold.json'), WANT = existsSync(HOLD) ? JSON.parse(readFileSync(HOLD, 'utf8')).commit : FIXES.simc;
+if (TWO && WANT !== LIVE_COMMIT) throw new Error(`Live should run SimC ${WANT.slice(0, 9)}, build-wasm-live is ${LIVE_COMMIT.slice(0, 9)}`);
 
 if (existsSync(DIST) && readdirSync(DIST).length && !existsSync(join(DIST, 'version.json'))) throw new Error('not a site copy, left alone: ' + DIST);
 rmSync(DIST, { recursive: true, force: true });

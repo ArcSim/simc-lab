@@ -1,5 +1,23 @@
 # SimC Lab changelog
 
+## Dec 29, 2026 (fourth update)
+
+- **Newer fixes for 6 specs** on 12.2 data, all from logs. What each one gains or loses with Season 3 4pc:
+  - **Retribution:** Corrupted, from the Season 3 2pc, now rolls once for every enemy hit, and all rolls have to succeed. Hammer of Light no longer
+    procs it. Herald of the Sun is 1.7% higher on one target and 5.6% lower on six, Templar 1.8% higher and 2.7% lower.
+  - **Shadow:** Collapsing Void now hits enemies within 15 yards of you, not around the rift. Voidweaver is 1.6% lower on one target and
+    0.5% lower on six, Archon stays the same.
+  - **Balance:** pressing Incarnation during an Eclipse no longer gives a 4th Ascendant Stars. Keeper of the Grove is up to 0.3% lower,
+    Elune's Chosen 0.1%.
+  - **Unholy:** Army of the Dead makes the Lesser Ghouls you already have part of the Army, and Soul Reaper's Scar grows with every pulse. Up to 0.4%
+    higher.
+  - **Frost Mage:** Frostfire Empowerment gets likelier with every Frostfire Bolt or Flurry that gives none. Frostfire is 0.1% lower.
+  - **Subtlety:** shadow clones hit at the times in the logs. DPS stays about the same.
+- **SimC's own changes of Dec 29** are in on 12.2 data. Left out: its newest Devourer change, which casts Reaper's Toll without its buff.
+- **SimC vs In-Game:** SimC fixed Ride the Lightning for the strikes you cast, so that card is greyed out. A new card shows what is left: the ones
+  from Stormflurry's repeats are full size in game (+0.33% on one target). Against SimC our totals are now +26.9%, +24.4% and +6.5%.
+- **Enhancement's** numbers stay the same.
+
 ## Dec 29, 2026 (third update)
 
 - **Newer fixes for 5 specs** on 12.2 data, all from logs. What each one gains or loses with Season 3 4pc:

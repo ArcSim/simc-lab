@@ -1135,7 +1135,7 @@ function copyWhenReady(urlP) {
         v.specNotes = [{ text: link ? "Runs on SimC Lab's engine" + (/^arc-all-specs /.test(link) ? ' with our ' + who + ' fixes.' : '.')
           : (at || !LIVE_WASM ? "Runs on SimC Lab's engine" + (at && fixed ? ' with our ' + who + ' fixes.' : '.') : "Live data runs on SimC's own version" + (simcDay ? ' of ' + simcDay : '') + '.') + (!fixed ? ' No spell fixes for ' + who + ' yet.' : at ? '' : ' Our ' + who + ' fixes are for 12.2 data.') }];
       }
-      v.sourceHref = 'https://github.com/ArcSim/simc-lab'; v.engineHref = 'https://github.com/ArcSim/simc/tree/arc-simc'; v.liveHref = LIVE_WASM && fixList.simc ? 'https://github.com/simulationcraft/simc/tree/' + fixList.simc : '';
+      v.sourceHref = 'https://github.com/ArcSim/simc-lab'; v.engineHref = 'https://github.com/ArcSim/simc/tree/arc-simc'; const own = (LIVE_SIMC.match(/[0-9a-f]{9}/) || [])[0]; v.liveHref = LIVE_WASM && own ? 'https://github.com/simulationcraft/simc/tree/' + own : '';
       v.discordHref = 'https://discord.gg/yMZmnFjUTd';
       v.toGuide = this.guideLink(''); v.toSb = this.guideLink('#stormbringer'); v.toTt = this.guideLink('#totemic');
       v.importText = s.profileText;

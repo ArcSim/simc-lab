@@ -1,7 +1,7 @@
 {
- "engine": "069fc0c033a345cc5db7788d2b8cf7f376e92f0e",
+ "engine": "5d795087ecfb7885f03078aa02373c4d4335bec6",
  "branch": "arc-simc",
- "simc": "2415d1e36115f35723552e0a72ada0032048c37f",
+ "simc": "9b6f5f75dcd17aace4447b3a1ef0d7d838d23352",
  "simc_date": "2026-12-29",
  "measured": {
   "enhancement": {
@@ -71,15 +71,15 @@
    "patch": "12.2 PTR, build 71601"
   },
   "dk_unholy": {
-   "name": "SimC 1210-01 (Dec 27)",
-   "commit": "4b20b69c5",
-   "date": "Dec 27, 2026",
+   "name": "SimC 1210-01 (Dec 29)",
+   "commit": "14cec7735",
+   "date": "Dec 29, 2026",
    "patch": "12.2 PTR, build 71601"
   },
   "subtlety": {
-   "name": "SimC 1210-01 (Dec 28)",
-   "commit": "18c3378f0",
-   "date": "Dec 28, 2026",
+   "name": "SimC 1210-01 (Dec 29)",
+   "commit": "76c912929",
+   "date": "Dec 29, 2026",
    "patch": "12.2 PTR, build 71601"
   },
   "arcane": {
@@ -119,9 +119,9 @@
    "patch": "12.2 PTR, build 71601"
   },
   "assassination": {
-   "name": "SimC 1210-01 (Dec 28)",
-   "commit": "18c3378f0",
-   "date": "Dec 28, 2026",
+   "name": "SimC 1210-01 (Dec 29)",
+   "commit": "76c912929",
+   "date": "Dec 29, 2026",
    "patch": "12.2 PTR, build 71601"
   },
   "marksmanship": {
@@ -204,12 +204,11 @@
    "id": "rl",
    "spec": "enhancement",
    "name": "Ride the Lightning",
-   "state": "In our engine",
-   "commits": [
-    "5dd074ab17224bbdc3ed10ef5cd343db94e9880b"
-   ],
-   "date": "2026-12-27",
-   "link": "https://github.com/ArcSim/simc/commit/5dd074ab17224bbdc3ed10ef5cd343db94e9880b"
+   "state": "Fixed by SimC",
+   "commits": [],
+   "date": "Dec 29",
+   "simc": "d2e9a8c6f",
+   "link": "https://github.com/simulationcraft/simc/commit/d2e9a8c6f"
   },
   {
    "id": "rl_repeat",
@@ -605,6 +604,17 @@
    "link": "https://github.com/ArcSim/simc/commit/f921766e2aeec37a9246531cfccd22978eeb75b9"
   },
   {
+   "id": "sha_cv",
+   "spec": "shadow",
+   "name": "Collapsing Void",
+   "state": "In our engine",
+   "commits": [
+    "b913f39d36e5a1e1f781a4b5113d73598fd40b63"
+   ],
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/b913f39d36e5a1e1f781a4b5113d73598fd40b63"
+  },
+  {
    "id": "pal_hol",
    "spec": "retribution",
    "name": "Hammer of Light",
@@ -737,6 +747,17 @@
    ],
    "date": "2026-12-28",
    "link": "https://github.com/ArcSim/simc/commit/132f4c0fca759c77d6c91ef3cd330deb4ac0b080"
+  },
+  {
+   "id": "pal_corr",
+   "spec": "retribution",
+   "name": "Corrupted",
+   "state": "In our engine",
+   "commits": [
+    "04d12960aac6cd6263ceaa9be66a68c45b4a3694"
+   ],
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/04d12960aac6cd6263ceaa9be66a68c45b4a3694"
   },
   {
    "id": "pal_dham",
@@ -1208,15 +1229,26 @@
    "link": "https://github.com/ArcSim/simc/commit/7335f30fe31450a146b820ec9283dc60c4ac8422"
   },
   {
+   "id": "bal_as",
+   "spec": "balance",
+   "name": "Ascendant Stars with Incarnation",
+   "state": "In our engine",
+   "commits": [
+    "93d3e35fea94cb86fcb11d2bb592de57f2b645e0"
+   ],
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/93d3e35fea94cb86fcb11d2bb592de57f2b645e0"
+  },
+  {
    "id": "dk_scar",
    "spec": "dk_unholy",
    "name": "Soul Reaper's Scar",
    "state": "In our engine",
    "commits": [
-    "9b267368246a72a2f39d46b6b9589575371e1561"
+    "4db1f4a7fe42852b49ae0661c0c2fda393d4e1da"
    ],
-   "date": "2026-12-28",
-   "link": "https://github.com/ArcSim/simc/commit/9b267368246a72a2f39d46b6b9589575371e1561"
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/4db1f4a7fe42852b49ae0661c0c2fda393d4e1da"
   },
   {
    "id": "dk_putsr",
@@ -1224,10 +1256,11 @@
    "name": "Putrefy from Soul Reaper",
    "state": "In our engine",
    "commits": [
-    "ae00177b0d3b0e6073b60ca9381555ab704cfaf6"
+    "54ee9e54065926a133bea37b164f597922590403",
+    "8684c89a6c1a76494f2777b1748ed9b834466204"
    ],
-   "date": "2026-12-28",
-   "link": "https://github.com/ArcSim/simc/commit/ae00177b0d3b0e6073b60ca9381555ab704cfaf6"
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/54ee9e54065926a133bea37b164f597922590403"
   },
   {
    "id": "dk_lotd",
@@ -1235,10 +1268,10 @@
    "name": "Lord of the Dead",
    "state": "In our engine",
    "commits": [
-    "c0bb270fc59872c8d7e82b5659ca3346505cacc6"
+    "10dac4773a3da1c57dbf02087a03c3f81b569345"
    ],
-   "date": "2026-12-28",
-   "link": "https://github.com/ArcSim/simc/commit/c0bb270fc59872c8d7e82b5659ca3346505cacc6"
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/10dac4773a3da1c57dbf02087a03c3f81b569345"
   },
   {
    "id": "dk_claw",
@@ -1246,10 +1279,10 @@
    "name": "Your Ghoul's claws",
    "state": "In our engine",
    "commits": [
-    "ba7d9f288552c5a00e5ce226f4c66da0074ac9e9"
+    "5c94c716df5cc0b8ca41b6e9dba4cec030d6bb45"
    ],
-   "date": "2026-12-28",
-   "link": "https://github.com/ArcSim/simc/commit/ba7d9f288552c5a00e5ce226f4c66da0074ac9e9"
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/5c94c716df5cc0b8ca41b6e9dba4cec030d6bb45"
   },
   {
    "id": "dk_sorrow",
@@ -1257,10 +1290,10 @@
    "name": "Infliction of Sorrow",
    "state": "In our engine",
    "commits": [
-    "ec566cdd5342cda040be92a36cce13bb37158ec0"
+    "631642c9470c81c9b6102e579ab48b77acf7a257"
    ],
-   "date": "2026-12-28",
-   "link": "https://github.com/ArcSim/simc/commit/ec566cdd5342cda040be92a36cce13bb37158ec0"
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/631642c9470c81c9b6102e579ab48b77acf7a257"
   },
   {
    "id": "dk_cotd",
@@ -1268,10 +1301,10 @@
    "name": "Commander of the Dead on Putrefy",
    "state": "In our engine",
    "commits": [
-    "d9ba5852b968bca168433d423d82a32f477d9a87"
+    "e68d313472dfb5c802145460bd246dc940dbd359"
    ],
-   "date": "2026-12-28",
-   "link": "https://github.com/ArcSim/simc/commit/d9ba5852b968bca168433d423d82a32f477d9a87"
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/e68d313472dfb5c802145460bd246dc940dbd359"
   },
   {
    "id": "dk_vs",
@@ -1279,10 +1312,10 @@
    "name": "Vampiric Strike's chance",
    "state": "In our engine",
    "commits": [
-    "3f696ed5da3531cf0969d5555aeb51a30bfad621"
+    "431b798cee0ff27569ef4f77ded79180f0dafccb"
    ],
-   "date": "2026-12-28",
-   "link": "https://github.com/ArcSim/simc/commit/3f696ed5da3531cf0969d5555aeb51a30bfad621"
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/431b798cee0ff27569ef4f77ded79180f0dafccb"
   },
   {
    "id": "dk_five",
@@ -1290,10 +1323,10 @@
    "name": "Epidemic Order and Ruptured Viscera",
    "state": "In our engine",
    "commits": [
-    "a0319c79dca3c3c2cbcc870e2179d71568cd0738"
+    "42407c5841c751ddf7c8cd1c81b34d841297db6f"
    ],
-   "date": "2026-12-28",
-   "link": "https://github.com/ArcSim/simc/commit/a0319c79dca3c3c2cbcc870e2179d71568cd0738"
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/42407c5841c751ddf7c8cd1c81b34d841297db6f"
   },
   {
    "id": "dk_first",
@@ -1301,10 +1334,10 @@
    "name": "Soul Reaper's longer duration",
    "state": "In our engine",
    "commits": [
-    "a1f66186ce94e79aa185ef92ff47b3452ac97374"
+    "defcf8825fc81546f742515ad049e84b82e88aaf"
    ],
-   "date": "2026-12-28",
-   "link": "https://github.com/ArcSim/simc/commit/a1f66186ce94e79aa185ef92ff47b3452ac97374"
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/defcf8825fc81546f742515ad049e84b82e88aaf"
   },
   {
    "id": "dk_sd",
@@ -1312,10 +1345,10 @@
    "name": "Sudden Doom",
    "state": "In our engine",
    "commits": [
-    "7c0728fb1b1ba37faeadf0be1ab9ef4321daa309"
+    "5d795087ecfb7885f03078aa02373c4d4335bec6"
    ],
-   "date": "2026-12-28",
-   "link": "https://github.com/ArcSim/simc/commit/7c0728fb1b1ba37faeadf0be1ab9ef4321daa309"
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/5d795087ecfb7885f03078aa02373c4d4335bec6"
   },
   {
    "id": "dk_magi",
@@ -1323,10 +1356,10 @@
    "name": "Magus of the Dead",
    "state": "In our engine",
    "commits": [
-    "bc764eec833f9802bb889a5ccc17888ea34327a6"
+    "86e47f815a3c48c09fd25129a3baa659140282e2"
    ],
-   "date": "2026-12-28",
-   "link": "https://github.com/ArcSim/simc/commit/bc764eec833f9802bb889a5ccc17888ea34327a6"
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/86e47f815a3c48c09fd25129a3baa659140282e2"
   },
   {
    "id": "dk_lesser",
@@ -1334,10 +1367,10 @@
    "name": "Lesser Ghouls",
    "state": "In our engine",
    "commits": [
-    "40fe7940a1e4e4f01b149eb664f96247bdfc30cf"
+    "ccf6ef996fe3c8edb548f91008137f860be52264"
    ],
-   "date": "2026-12-28",
-   "link": "https://github.com/ArcSim/simc/commit/40fe7940a1e4e4f01b149eb664f96247bdfc30cf"
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/ccf6ef996fe3c8edb548f91008137f860be52264"
   },
   {
    "id": "dk_naz",
@@ -1345,10 +1378,21 @@
    "name": "Nazgrim's Scourge Strike",
    "state": "In our engine",
    "commits": [
-    "1e2b5c4b2c9aad1a13361301783d8bf146fc3ad2"
+    "7ec1b24a578cf6d472923a9e6e940682211c0650"
    ],
-   "date": "2026-12-28",
-   "link": "https://github.com/ArcSim/simc/commit/1e2b5c4b2c9aad1a13361301783d8bf146fc3ad2"
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/7ec1b24a578cf6d472923a9e6e940682211c0650"
+  },
+  {
+   "id": "dk_army",
+   "spec": "dk_unholy",
+   "name": "Army of the Dead",
+   "state": "In our engine",
+   "commits": [
+    "0e9f51a45294c1de7c207046b57d618315fbf354"
+   ],
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/0e9f51a45294c1de7c207046b57d618315fbf354"
   },
   {
    "id": "sub_set",
@@ -1366,10 +1410,10 @@
    "name": "Free Secret Technique, several enemies",
    "state": "In our engine",
    "commits": [
-    "b33fd13516de0a2e5f7885918b7b285cfcc31a8d"
+    "19ae0c9254a41c89a054c93f6a5de619746cf4dc"
    ],
-   "date": "2026-12-28",
-   "link": "https://github.com/ArcSim/simc/commit/b33fd13516de0a2e5f7885918b7b285cfcc31a8d"
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/19ae0c9254a41c89a054c93f6a5de619746cf4dc"
   },
   {
    "id": "sub_dm",
@@ -1395,13 +1439,22 @@
    "id": "sub_snap",
    "spec": "subtlety",
    "name": "Buffs on shadow clones",
+   "state": "Fixed by SimC",
+   "commits": [],
+   "date": "Dec 29",
+   "simc": "7fa2acd23",
+   "link": "https://github.com/simulationcraft/simc/commit/7fa2acd23"
+  },
+  {
+   "id": "sub_land",
+   "spec": "subtlety",
+   "name": "When shadow clones hit",
    "state": "In our engine",
    "commits": [
-    "0c634fbc9f84c2a1dffe27df028cca518c794b35",
-    "fc236d5fc1e32fee7e0fabef69f283e02825c468"
+    "a34c0a4a1abeefda4a3b58e3ad203cccd42a088e"
    ],
-   "date": "2026-12-28",
-   "link": "https://github.com/ArcSim/simc/commit/fc236d5fc1e32fee7e0fabef69f283e02825c468"
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/a34c0a4a1abeefda4a3b58e3ad203cccd42a088e"
   },
   {
    "id": "sub_cdgc",
@@ -1437,12 +1490,11 @@
    "id": "sub_sfl",
    "spec": "subtlety",
    "name": "Lingering Darkness on Singular Focus",
-   "state": "In our engine",
-   "commits": [
-    "2d822d5ea0184eccb6f5d50ff36e6261abe7b560"
-   ],
-   "date": "2026-12-28",
-   "link": "https://github.com/ArcSim/simc/commit/2d822d5ea0184eccb6f5d50ff36e6261abe7b560"
+   "state": "Fixed by SimC",
+   "commits": [],
+   "date": "Dec 29",
+   "simc": "7fa2acd23",
+   "link": "https://github.com/simulationcraft/simc/commit/7fa2acd23"
   },
   {
    "id": "sub_sfm",
@@ -1450,10 +1502,10 @@
    "name": "Singular Focus from Mass Casualty",
    "state": "In our engine",
    "commits": [
-    "b947159adc490679c8bbc4489402e5756f02fac6"
+    "b36c36650b9110199c52ce2f7142a761720dd859"
    ],
-   "date": "2026-12-28",
-   "link": "https://github.com/ArcSim/simc/commit/b947159adc490679c8bbc4489402e5756f02fac6"
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/b36c36650b9110199c52ce2f7142a761720dd859"
   },
   {
    "id": "sub_ls",
@@ -1461,10 +1513,10 @@
    "name": "Lingering Shadow",
    "state": "In our engine",
    "commits": [
-    "be2a3ad0f7750f982df5c86ac7df13dd63f689dc"
+    "9689efeaeb1eba208e874e54c443c6e45332b48a"
    ],
-   "date": "2026-12-28",
-   "link": "https://github.com/ArcSim/simc/commit/be2a3ad0f7750f982df5c86ac7df13dd63f689dc"
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/9689efeaeb1eba208e874e54c443c6e45332b48a"
   },
   {
    "id": "sub_cdg",
@@ -1776,6 +1828,17 @@
    "link": "https://github.com/simulationcraft/simc/commit/b9f524597"
   },
   {
+   "id": "ffe_blp",
+   "spec": "frost",
+   "name": "Frostfire Empowerment: how often",
+   "state": "In our engine",
+   "commits": [
+    "24996ba5a779179f4a64489a549681498a1b6b0a"
+   ],
+   "date": "2026-12-29",
+   "link": "https://github.com/ArcSim/simc/commit/24996ba5a779179f4a64489a549681498a1b6b0a"
+  },
+  {
    "id": "comet_icd",
    "spec": "frost",
    "name": "Season 3 set: the comets",
@@ -1976,23 +2039,21 @@
    "id": "ass_spatter",
    "spec": "assassination",
    "name": "Caustic Spatter",
-   "state": "In our engine",
-   "commits": [
-    "1c4b312f171e88ad6b1443efd5d35293f6dd6606"
-   ],
-   "date": "2026-12-29",
-   "link": "https://github.com/ArcSim/simc/commit/1c4b312f171e88ad6b1443efd5d35293f6dd6606"
+   "state": "Fixed by SimC",
+   "commits": [],
+   "date": "Dec 29",
+   "simc": "919974151",
+   "link": "https://github.com/simulationcraft/simc/commit/919974151"
   },
   {
    "id": "ass_ct",
    "spec": "assassination",
    "name": "Crimson Tempest",
-   "state": "In our engine",
-   "commits": [
-    "0bf1560619a783a72bc6d27609562aa2aa2fe9c9"
-   ],
-   "date": "2026-12-29",
-   "link": "https://github.com/ArcSim/simc/commit/0bf1560619a783a72bc6d27609562aa2aa2fe9c9"
+   "state": "Fixed by SimC",
+   "commits": [],
+   "date": "Dec 29",
+   "simc": "fa0348548",
+   "link": "https://github.com/simulationcraft/simc/commit/fa0348548"
   },
   {
    "id": "ass_purse",
