@@ -1,5 +1,30 @@
 # SimC Lab changelog
 
+## Dec 31, 2026
+
+- **Assassination has SimC's new Season 3 rotation** on 12.2 data. It runs when you paste a character without a rotation. With Season 3 4pc, Fatebound
+  is 10.7% higher on one target and 1.7% higher on six, Deathstalker is 0.2% higher on one target and 6.9% higher on six. With Season 2 4pc it stays
+  about the same on one target and is 1.7 to 2.4% lower on six.
+- **Retribution:** SimC fixed two more of its mistakes, so on Live data it is 0.5 to 1.4% higher. On 12.2 data, Herald of the Sun is 0.2% lower on one
+  target and 0.3% lower on six, because our Blessing of An'she fix gave a bit too much. SimC's own fix replaces it. Templar stays the same.
+- **Shadow:** on 12.2 data, The Thing from Beyond's own Shadowy Apparitions count toward the next one, so it comes a bit more often. Voidweaver is
+  0.1% higher on one and on six targets. Archon is the same on one target and 0.2% higher on six. SimC fixed three of the mistakes we had listed.
+- **Havoc:** on 12.2 data, the last hit of Blade Dance gets the Enduring Torment bonus twice, as in the game, not the Eternal Hunt bonus three times.
+  Aldrachi Reaver is 0.1% lower on one and on six targets. Fel-Scarred stays the same.
+- **Augmentation:** three fixes to Essence Burst on 12.2 data, all from logs. Healing flames give none, Living Flame rolls for every enemy it hits,
+  and Prescience and Azure Strike each count their own casts. Chronowarden is 7.8% lower on one target and 1.2% higher on six. Scalecommander is 8.3%
+  lower on one target and the same on six.
+- **Devastation:** SimC reworked Essence Burst, which fixes three mistakes we had listed. On Live data it is 0.2 to 0.6% higher on one target and 0.1%
+  lower on six. On 12.2 data, Flameshaper is 0.1% lower on one target. Everything else stays the same.
+- **Elemental:** SimC fixed two mistakes in the Season 3 set. With Season 3 4pc it is 0.3 to 0.4% lower on one target and at most 0.3% lower on six.
+- **Feral:** SimC fixed how long Dreadful Wound lasts. On 12.2 data, Druid of the Claw is 0.8% lower on six targets and the same on one. Wildstalker
+  stays the same.
+- **Enhancement Guide:** every step of the rotation shows how much damage you lose if you leave it out, with ST or AoE beside it. Every row on the
+  Mistakes page says which build it is for, and ST or AoE.
+- **Guide fix, Stormbringer on one target:** Lava Lash at 2 stacks of Arc Discharge is no longer a step of its own. It gains nothing on one target. In AoE it
+  stays. Stormstrike before Lava Lash without Arc Discharge costs 0.5%, not 1.7%.
+- **Enhancement's** numbers stay the same.
+
 ## Dec 30, 2026
 
 - **Unholy Death Knight: a wrong fix of ours is out.** We had the Ghoul claw every 1.6 seconds, but that is only the pace of auto cast. The real
