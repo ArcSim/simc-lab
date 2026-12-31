@@ -164,10 +164,10 @@ const GAME_SPECS = { deathknight: { blood: 250, frost: 251, unholy: 252 }, demon
   evoker: { devastation: 1467, preservation: 1468, augmentation: 1473 }, hunter: { beast_mastery: 253, marksmanship: 254, survival: 255 }, mage: { arcane: 62, fire: 63, frost: 64 }, monk: { brewmaster: 268, windwalker: 269, mistweaver: 270 },
   paladin: { holy: 65, protection: 66, retribution: 70 }, priest: { discipline: 256, holy: 257, shadow: 258 }, rogue: { assassination: 259, outlaw: 260, subtlety: 261 }, shaman: { elemental: 262, enhancement: 263, restoration: 264 },
   warlock: { affliction: 265, demonology: 266, destruction: 267 }, warrior: { arms: 71, fury: 72, protection: 73 } };
-// The numbers of the specs with a fix in our engine. The list writes beastmastery, and dk_ before a Death Knight's spec, so its frost is the Mage's.
-const fixedSpecs = (list) => {
+// The numbers of the specs with a fix in our engine, or with one SimC has made itself. The list writes beastmastery, and dk_ before a Death Knight's spec, so its frost is the Mage's.
+const fixedSpecs = (list, state = 'In our engine') => {
   const out = new Set();
-  for (const f of (list && list.fixes) || []) if (f.state === 'In our engine') {
+  for (const f of (list && list.fixes) || []) if (f.state === state) {
     const dk = f.spec.startsWith('dk_'), key = dk ? f.spec.slice(3) : f.spec;
     for (const [cls, specs] of Object.entries(GAME_SPECS)) if ((cls === 'deathknight') === dk) for (const [name, id] of Object.entries(specs)) if (name.replace('_', '') === key) out.add(id);
   }
@@ -321,7 +321,7 @@ function copyWhenReady(urlP) {
     fetch('data/spec_icons.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
     // Every spell fix by spec, the same file SimC vs In-Game reads.
     fetch('data/fix_list.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}))]);
-  const FIXED = fixedSpecs(fixList), simcDay = fixList.simc_date ? new Date(fixList.simc_date + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
+  const FIXED = fixedSpecs(fixList), TAKEN = fixedSpecs(fixList, 'Fixed by SimC'), simcDay = fixList.simc_date ? new Date(fixList.simc_date + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
   // The gear sets a build can wear besides its profile's own (data from design/gear/import_gear.mjs).
   const gearSets = gearData.sets || [], cards = (builds122.builds || []).map((b) => {
     const own = gearSets.filter((g) => g.builds[b.id]).map(({ id, label, tier }) => ({ id, label, tier }));
@@ -351,6 +351,7 @@ function copyWhenReady(urlP) {
   // Which engine an input runs on: ours for everything on 12.2 data and for Enhancement on Live, SimC's own on Live as soon as one actor is another spec.
   const engineOf = (text, ptr) => (!ptr && LIVE_WASM && specIn(text).actors.some((a) => entryOf(a).id !== SPECS[0].id) ? 'live' : '');
   const hasFixes = (a) => !!a && FIXED.has((GAME_SPECS[a.cls] || {})[a.spec] || a.id);
+  const isTaken = (a) => !!a && TAKEN.has((GAME_SPECS[a.cls] || {})[a.spec] || a.id);
   const known = new Map();
   const specIn = (text) => {
     const t = String(text || '');
@@ -1131,9 +1132,9 @@ function copyWhenReady(urlP) {
       if (!spec.switches.length && !spec.tabs.length && !noSim) {
         // A result says what it ran on, the setup what it would run on.
         // An opened link ran on the engine it names, and only today's list is here: arc-all-specs held fixes for every spec it ran, of another one the line says no more than whose it is.
-        const shown = s.screen === 'result', at = shown ? ran.data === 'ptr' : ptr, link = shown && s.shared && s.linkEngine && ![SIMC, LIVE_SIMC].includes(s.linkEngine) ? s.linkEngine : '', fixed = hasFixes(specIn(this.shownText()).first);
+        const shown = s.screen === 'result', at = shown ? ran.data === 'ptr' : ptr, link = shown && s.shared && s.linkEngine && ![SIMC, LIVE_SIMC].includes(s.linkEngine) ? s.linkEngine : '', first = specIn(this.shownText()).first, fixed = hasFixes(first), taken = !fixed && isTaken(first);
         v.specNotes = [{ text: link ? "Runs on SimC Lab's engine" + (/^arc-all-specs /.test(link) ? ' with our ' + who + ' fixes.' : '.')
-          : (at || !LIVE_WASM ? "Runs on SimC Lab's engine" + (at && fixed ? ' with our ' + who + ' fixes.' : '.') : "Live data runs on SimC's own version" + (simcDay ? ' of ' + simcDay : '') + '.') + (!fixed ? ' No spell fixes for ' + who + ' yet.' : at ? '' : ' Our ' + who + ' fixes are for 12.2 data.') }];
+          : (at || !LIVE_WASM ? "Runs on SimC Lab's engine" + (at && fixed ? ' with our ' + who + ' fixes.' : '.') : "Live data runs on SimC's own version" + (simcDay ? ' of ' + simcDay : '') + '.') + (taken ? (at && !link ? ' Every ' + who + ' mistake we know of is fixed in SimC now.' : '') : !fixed ? ' No spell fixes for ' + who + ' yet.' : at ? '' : ' Our ' + who + ' fixes are for 12.2 data.') }];
       }
       v.sourceHref = 'https://github.com/ArcSim/simc-lab'; v.engineHref = 'https://github.com/ArcSim/simc/tree/arc-simc'; const own = (LIVE_SIMC.match(/[0-9a-f]{9}/) || [])[0]; v.liveHref = LIVE_WASM && own ? 'https://github.com/simulationcraft/simc/tree/' + own : '';
       v.discordHref = 'https://discord.gg/yMZmnFjUTd';

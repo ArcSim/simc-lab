@@ -1,5 +1,32 @@
 # SimC Lab changelog
 
+## Dec 30, 2026
+
+- **Unholy Death Knight: a wrong fix of ours is out.** We had the Ghoul claw every 1.6 seconds, but that is only the pace of auto cast. The real
+  cooldown is 1 second, as SimC has it. That made Unholy sims on 12.2 data 1 to 2% too low.
+- **SimC's own changes up to Dec 30** are in, on Live data too. What they do on Live, with SimC's own characters on one and on six targets:
+  - **Retribution** is 4.6 to 8.0% higher, because SimC fixed six mistakes on Dec 30.
+  - **Shadow** is 1.3 to 2.9% higher.
+  - **Unholy** is 0.4 to 3.0% lower, **Subtlety** is 1.1 to 1.9% lower and **Fury** is 0.9 to 1.6% lower.
+  - **Arms** is 0.6% higher on one target and 3.2% lower on six.
+- **Spell fixes for 2 more specs** on 12.2 data, all from logs. What each one gains or loses with Season 3 4pc:
+  - **Frost Death Knight:** Deathbringer is 1.6% lower on one target and 2.7% lower on six, Rider is 0.4% lower on one target and 1.1% lower on six.
+  - **Augmentation:** Chronowarden is 1.5% higher on one target and 0.3% higher on six, Scalecommander is 1.3% lower on one target and 1.4% higher
+    on six.
+- **Newer fixes for 5 specs** on 12.2 data:
+  - **Unholy:** Thrill of Blood gives 0.2% Mastery per stack (was 0.36%), and Nazgrim uses Scourge Strike every 4 seconds. With the claws, Rider is
+    1.1% higher on one target and 2.1% higher on six, San'layn is 0.4% lower on one target and 1.2% higher on six.
+  - **Retribution:** Corrupted, from the Season 3 2pc, keeps rolling while it is up, so it procs less often. Herald of the Sun is 2.2% lower on one
+    target and 0.4% lower on six, Templar is 2.3% lower on one target and 0.9% lower on six.
+  - **Shadow:** Collapsing Void hits around the rift again, as SimC has it. Voidweaver is 1.6% higher on one target and 0.5% higher on six, Archon
+    stays the same.
+  - **Subtlety and Devourer:** small corrections to shadow clones, Lingering Shadow and The Hunt. DPS stays about the same.
+- **Arms, Assassination and Outlaw:** every mistake we knew of is fixed in SimC now, so all three sim like SimC. Outlaw's Trickster is 5.1% higher on
+  four targets and 6.0% higher on six, because SimC changed Blade Flurry. Fatebound stays the same. SimC's own Outlaw rotation does not run on 12.2
+  yet, so paste yours.
+- **Pictures** for every spec's Season 3 set abilities, like Void Strike and Void Burn. They were empty boxes.
+- **Enhancement's** numbers stay the same.
+
 ## Dec 29, 2026 (fourth update)
 
 - **Newer fixes for 6 specs** on 12.2 data, all from logs. What each one gains or loses with Season 3 4pc:
