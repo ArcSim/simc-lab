@@ -1,5 +1,28 @@
 # SimC Lab changelog
 
+## Jan 1, 2027
+
+- **Enhancement in Season 3 gear:** the head (Critical Overpower) and the shoulders (Reaping) now count the bolts Windstrike throws for you, as in the
+  logs. Stormbringer is 1.1% higher on one target and 1.3% higher on six, Hot Hand 1.0% and 1.3%, Totemic 0.4% and 0.7%.
+- **The cloak, head and shoulders** no longer react to the first hit of each Doom Winds or to the bolt Primordial Storm throws. In the logs these never
+  set them off. The Fabled cloak card on SimC vs In-Game says so now.
+- **Guide, which Fabled piece first:** Stormbringer's order is now cloak, head, ring, shoulders. The head moved up to second. All four add 11.2% in raid
+  and 11.8% in Mythic+. Totemic keeps cloak, head, shoulders, ring. The first three add 8.7% in raid and 8.1% in Mythic+.
+- **Guide, Stormbringer or Totemic:** the damage at 1 to 10 targets is updated. Totemic is 10% behind on one target (was 8%), 14 to 16% on three to
+  six (was 13 to 15%) and 4% on ten (was 3%). When to swap to the AoE talents stays the same.
+- **Enhancement in Season 2 gear** stays the same.
+- **Season 3 items, other specs on 12.2 data.** Only when you wear them:
+  - Extirpator's Ruinous Greatspear deals its damage. It did none before. About 4 to 6% more, with two of them on Fury 17 to 22%.
+  - Prototype Pocket Forge works. It did nothing before. 1.3 to 4.4% more.
+  - Overloaded Titancore strikes on every 10th critical strike. 0.9 to 2.1% more.
+  - Visored Helm of Decimation gives its Critical Strike. 0.3 to 0.7% more.
+  - Readiness (the ring) speeds up Ascendance for Elemental, 0.8 to 2.8% more, and Malevolence for Warlocks, 0.6 to 0.8% more. It no longer speeds up
+    Grimoire: Imp Lord, so Demonology is up to 0.8% lower.
+  - Reaping, Critical Overpower and the Protocloak only react to the hits that set them off in the logs. Most specs are the same or up to 1.7% lower,
+    Archon Shadow is 3.6% lower on six targets with the cloak. Marksmanship and Flameshaper Devastation are 0.4 to 1.1% higher.
+- **Unholy Death Knight:** a small change in when Nazgrim and other pets attack. At most 0.3% lower, on Live and on 12.2 data.
+- **Every other spec** stays the same without these items.
+
 ## Dec 31, 2026 (second update)
 
 - **Enhancement Guide, Rotation:** the damage numbers are off the list. Steps with a small i show the number in there now.

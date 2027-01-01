@@ -1,7 +1,7 @@
 {
- "engine": "a6524477a1aeec4b006ef10f4f1ca82268cf3d68",
+ "engine": "5230425054f249c6ae1e1884d3f7329b83519156",
  "branch": "arc-simc",
- "simc": "bb9be47e9f7eebabcbf0b750f07010b83f9c639d",
+ "simc": "a5748df444bf4048bba93214c192e9f6c745cce3",
  "simc_date": "2026-12-31",
  "measured": {
   "enhancement": {
@@ -71,14 +71,14 @@
    "patch": "12.2 PTR, build 71601"
   },
   "dk_unholy": {
-   "name": "SimC 1210-01 (Dec 30)",
-   "commit": "b10d32015",
-   "date": "Dec 30, 2026",
+   "name": "SimC 1210-01 (Dec 31)",
+   "commit": "a5748df44",
+   "date": "Dec 31, 2026",
    "patch": "12.2 PTR, build 71601"
   },
   "subtlety": {
    "name": "SimC 1210-01 (Dec 31)",
-   "commit": "14fbcbde8",
+   "commit": "43973024a",
    "date": "Dec 31, 2026",
    "patch": "12.2 PTR, build 71601"
   },
@@ -149,9 +149,9 @@
    "patch": "12.2 PTR, build 71601"
   },
   "dk_frost": {
-   "name": "SimC 1210-01 (Dec 29)",
-   "commit": "e25a00432",
-   "date": "Dec 29, 2026",
+   "name": "SimC 1210-01 (Dec 31)",
+   "commit": "a5748df44",
+   "date": "Dec 31, 2026",
    "patch": "12.2 PTR, build 71601"
   },
   "outlaw": {
@@ -1386,10 +1386,10 @@
    "name": "Nazgrim's Scourge Strike",
    "state": "In our engine",
    "commits": [
-    "d7b1b8be8a287b635e129435ae466a718da2dd88"
+    "5230425054f249c6ae1e1884d3f7329b83519156"
    ],
-   "date": "2026-12-29",
-   "link": "https://github.com/ArcSim/simc/commit/d7b1b8be8a287b635e129435ae466a718da2dd88"
+   "date": "2026-12-31",
+   "link": "https://github.com/ArcSim/simc/commit/5230425054f249c6ae1e1884d3f7329b83519156"
   },
   {
    "id": "sub_set",
@@ -1446,12 +1446,11 @@
    "id": "sub_land",
    "spec": "subtlety",
    "name": "Lashe Macabre from the Ancient Arts clone",
-   "state": "In our engine",
-   "commits": [
-    "f44cdf0a093d525a71576146b94cd2490f6e792c"
-   ],
-   "date": "2026-12-31",
-   "link": "https://github.com/ArcSim/simc/commit/f44cdf0a093d525a71576146b94cd2490f6e792c"
+   "state": "Fixed by SimC",
+   "commits": [],
+   "date": "Dec 31",
+   "simc": "43973024a",
+   "link": "https://github.com/simulationcraft/simc/commit/43973024a"
   },
   {
    "id": "sub_void",
@@ -2387,10 +2386,10 @@
    "name": "Nazgrim's Scourge Strike",
    "state": "In our engine",
    "commits": [
-    "12fe49b58218c08ae50fea12bd6fc4cce029e44d"
+    "5230425054f249c6ae1e1884d3f7329b83519156"
    ],
-   "date": "2026-12-30",
-   "link": "https://github.com/ArcSim/simc/commit/12fe49b58218c08ae50fea12bd6fc4cce029e44d"
+   "date": "2026-12-31",
+   "link": "https://github.com/ArcSim/simc/commit/5230425054f249c6ae1e1884d3f7329b83519156"
   },
   {
    "id": "out_cuts",
@@ -2467,6 +2466,813 @@
    ],
    "date": "2026-12-30",
    "link": "https://github.com/ArcSim/simc/commit/fcc0ad1dd21bb4ed28977e000526c3e9b037ad84"
+  }
+ ],
+ "items": [
+  {
+   "id": "item_ready",
+   "spec": "affliction",
+   "name": "Readiness",
+   "state": "In our engine",
+   "commits": [
+    "fb21bd565af884e35873cf018a1d2abe44f40f86"
+   ],
+   "date": "2026-12-31",
+   "link": "https://github.com/ArcSim/simc/commit/fb21bd565af884e35873cf018a1d2abe44f40f86"
+  },
+  {
+   "id": "item_forge",
+   "spec": "arcane",
+   "name": "Prototype Pocket Forge",
+   "state": "In our engine",
+   "commits": [
+    "1111eab2fd7b25155e199c2d4dbc6ad46be6450d"
+   ],
+   "date": "2026-12-31",
+   "link": "https://github.com/ArcSim/simc/commit/1111eab2fd7b25155e199c2d4dbc6ad46be6450d"
+  },
+  {
+   "id": "item_titan",
+   "spec": "arms",
+   "name": "Overloaded Titancore",
+   "state": "In our engine",
+   "commits": [
+    "09d1e300808bba266b393226dbca824063798ca0"
+   ],
+   "date": "2026-12-31",
+   "link": "https://github.com/ArcSim/simc/commit/09d1e300808bba266b393226dbca824063798ca0"
+  },
+  {
+   "id": "item_exterm",
+   "spec": "arms",
+   "name": "Extermination Authorization",
+   "state": "In our engine",
+   "commits": [
+    "01bffde40dcdf26e463bab27c4420b3932717598"
+   ],
+   "date": "2026-12-24",
+   "link": "https://github.com/ArcSim/simc/commit/01bffde40dcdf26e463bab27c4420b3932717598"
+  },
+  {
+   "id": "item_helm",
+   "spec": "arms",
+   "name": "Visored Helm of Decimation",
+   "state": "In our engine",
+   "commits": [
+    "6af3b8e11f59a05c178578116cb9558c4a346544"
+   ],
+   "date": "2026-12-31",
+   "link": "https://github.com/ArcSim/simc/commit/6af3b8e11f59a05c178578116cb9558c4a346544"
+  },
+  {
+   "id": "item_echo",
+   "spec": "arms",
+   "name": "Reaping and Critical Overpower",
+   "state": "In our engine",
+   "commits": [
+    "1e62510d6b1e12c2817a7b4a6f7ec04321d6df7a"
+   ],
+   "date": "2026-12-31",
+   "link": "https://github.com/ArcSim/simc/commit/1e62510d6b1e12c2817a7b4a6f7ec04321d6df7a"
+  },
+  {
+   "id": "item_cloak",
+   "spec": "arms",
+   "name": "Protocloak of Thulian Order",
+   "state": "In our engine",
+   "commits": [
+    "75418ae106aaae88606e6ac99c1af89d926c69a4"
+   ],
+   "date": "2026-12-31",
+   "link": "https://github.com/ArcSim/simc/commit/75418ae106aaae88606e6ac99c1af89d926c69a4"
+  },
+  {
+   "id": "item_claw",
+   "spec": "assassination",
+   "name": "Oblivion's Severed Claw",
+   "state": "In our engine",
+   "commits": [
+    "01bffde40dcdf26e463bab27c4420b3932717598"
+   ],
+   "date": "2026-12-24",
+   "link": "https://github.com/ArcSim/simc/commit/01bffde40dcdf26e463bab27c4420b3932717598"
+  },
+  {
+   "id": "item_comm",
+   "spec": "assassination",
+   "name": "Cosmic Communicator",
+   "state": "In our engine",
+   "commits": [
+    "01bffde40dcdf26e463bab27c4420b3932717598"
+   ],
+   "date": "2026-12-24",
+   "link": "https://github.com/ArcSim/simc/commit/01bffde40dcdf26e463bab27c4420b3932717598"
+  },
+  {
+   "id": "item_exterm",
+   "spec": "assassination",
+   "name": "Extermination Authorization",
+   "state": "In our engine",
+   "commits": [
+    "01bffde40dcdf26e463bab27c4420b3932717598"
+   ],
+   "date": "2026-12-24",
+   "link": "https://github.com/ArcSim/simc/commit/01bffde40dcdf26e463bab27c4420b3932717598"
+  },
+  {
+   "id": "item_forge",
+   "spec": "augmentation",
+   "name": "Prototype Pocket Forge",
+   "state": "In our engine",
+   "commits": [
+    "1111eab2fd7b25155e199c2d4dbc6ad46be6450d"
+   ],
+   "date": "2026-12-31",
+   "link": "https://github.com/ArcSim/simc/commit/1111eab2fd7b25155e199c2d4dbc6ad46be6450d"
+  },
+  {
+   "id": "item_claw",
+   "spec": "beastmastery",
+   "name": "Oblivion's Severed Claw",
+   "state": "In our engine",
+   "commits": [
+    "01bffde40dcdf26e463bab27c4420b3932717598"
+   ],
+   "date": "2026-12-24",
+   "link": "https://github.com/ArcSim/simc/commit/01bffde40dcdf26e463bab27c4420b3932717598"
+  },
+  {
+   "id": "item_comm",
+   "spec": "beastmastery",
+   "name": "Cosmic Communicator",
+   "state": "In our engine",
+   "commits": [
+    "01bffde40dcdf26e463bab27c4420b3932717598"
+   ],
+   "date": "2026-12-24",
+   "link": "https://github.com/ArcSim/simc/commit/01bffde40dcdf26e463bab27c4420b3932717598"
+  },
+  {
+   "id": "item_exterm",
+   "spec": "beastmastery",
+   "name": "Extermination Authorization",
+   "state": "In our engine",
+   "commits": [
+    "01bffde40dcdf26e463bab27c4420b3932717598"
+   ],
+   "date": "2026-12-24",
+   "link": "https://github.com/ArcSim/simc/commit/01bffde40dcdf26e463bab27c4420b3932717598"
+  },
+  {
+   "id": "item_ready",
+   "spec": "demonology",
+   "name": "Readiness",
+   "state": "In our engine",
+   "commits": [
+    "fb21bd565af884e35873cf018a1d2abe44f40f86"
+   ],
+   "date": "2026-12-31",
+   "link": "https://github.com/ArcSim/simc/commit/fb21bd565af884e35873cf018a1d2abe44f40f86"
+  },
+  {
+   "id": "item_ready",
+   "spec": "destruction",
+   "name": "Readiness",
+   "state": "In our engine",
+   "commits": [
+    "fb21bd565af884e35873cf018a1d2abe44f40f86"
+   ],
+   "date": "2026-12-31",
+   "link": "https://github.com/ArcSim/simc/commit/fb21bd565af884e35873cf018a1d2abe44f40f86"
+  },
+  {
+   "id": "item_cloak",
+   "spec": "devastation",
+   "name": "Protocloak of Thulian Order",
+   "state": "In our engine",
+   "commits": [
+    "75418ae106aaae88606e6ac99c1af89d926c69a4"
+   ],
+   "date": "2026-12-31",
+   "link": "https://github.com/ArcSim/simc/commit/75418ae106aaae88606e6ac99c1af89d926c69a4"
+  },
+  {
+   "id": "item_forge",
+   "spec": "devourer",
+   "name": "Prototype Pocket Forge",
+   "state": "In our engine",
+   "commits": [
+    "1111eab2fd7b25155e199c2d4dbc6ad46be6450d"
+   ],
+   "date": "2026-12-31",
+   "link": "https://github.com/ArcSim/simc/commit/1111eab2fd7b25155e199c2d4dbc6ad46be6450d"
+  },
+  {
+   "id": "item_titan",
+   "spec": "dk_frost",
+   "name": "Overloaded Titancore",
+   "state": "In our engine",
+   "commits": [
+    "09d1e300808bba266b393226dbca824063798ca0"
+   ],
+   "date": "2026-12-31",
+   "link": "https://github.com/ArcSim/simc/commit/09d1e300808bba266b393226dbca824063798ca0"
+  },
+  {
+   "id": "item_exterm",
+   "spec": "dk_frost",
+   "name": "Extermination Authorization",
+   "state": "In our engine",
+   "commits": [
+    "01bffde40dcdf26e463bab27c4420b3932717598"
+   ],
+   "date": "2026-12-24",
+   "link": "https://github.com/ArcSim/simc/commit/01bffde40dcdf26e463bab27c4420b3932717598"
+  },
+  {
+   "id": "item_helm",
+   "spec": "dk_frost",
+   "name": "Visored Helm of Decimation",
+   "state": "In our engine",
+   "commits": [
+    "6af3b8e11f59a05c178578116cb9558c4a346544"
+   ],
+   "date": "2026-12-31",
+   "link": "https://github.com/ArcSim/simc/commit/6af3b8e11f59a05c178578116cb9558c4a346544"
+  },
+  {
+   "id": "item_echo",
+   "spec": "dk_frost",
+   "name": "Reaping and Critical Overpower",
+   "state": "In our engine",
+   "commits": [
+    "1e62510d6b1e12c2817a7b4a6f7ec04321d6df7a"
+   ],
+   "date": "2026-12-31",
+   "link": "https://github.com/ArcSim/simc/commit/1e62510d6b1e12c2817a7b4a6f7ec04321d6df7a"
+  },
+  {
+   "id": "item_cloak",
+   "spec": "dk_frost",
+   "name": "Protocloak of Thulian Order",
+   "state": "In our engine",
+   "commits": [
+    "75418ae106aaae88606e6ac99c1af89d926c69a4"
+   ],
+   "date": "2026-12-31",
+   "link": "https://github.com/ArcSim/simc/commit/75418ae106aaae88606e6ac99c1af89d926c69a4"
+  },
+  {
+   "id": "item_spear",
+   "spec": "dk_unholy",
+   "name": "Extirpator's Ruinous Greatspear",
+   "state": "In our engine",
+   "commits": [
+    "f2f2d94f4fa7c1c9c0ab0491c73cccee86f0d4bb"
+   ],
+   "date": "2026-12-31",
+   "link": "https://github.com/ArcSim/simc/commit/f2f2d94f4fa7c1c9c0ab0491c73cccee86f0d4bb"
+  },
+  {
+   "id": "item_titan",
+   "spec": "dk_unholy",
+   "name": "Overloaded Titancore",
+   "state": "In our engine",
+   "commits": [
+    "09d1e300808bba266b393226dbca824063798ca0"
+   ],
+   "date": "2026-12-31",
+   "link": "https://github.com/ArcSim/simc/commit/09d1e300808bba266b393226dbca824063798ca0"
+  },
+  {
+   "id": "item_claw",
+   "spec": "dk_unholy",
+   "name": "Oblivion's Severed Claw",
+   "state": "In our engine",
+   "commits": [
+    "01bffde40dcdf26e463bab27c4420b3932717598"
+   ],
+   "date": "2026-12-24",
+   "link": "https://github.com/ArcSim/simc/commit/01bffde40dcdf26e463bab27c4420b3932717598"
+  },
+  {
+   "id": "item_exterm",
+   "spec": "dk_unholy",
+   "name": "Extermination Authorization",
+   "state": "In our engine",
+   "commits": [
+    "01bffde40dcdf26e463bab27c4420b3932717598"
+   ],
+   "date": "2026-12-24",
+   "link": "https://github.com/ArcSim/simc/commit/01bffde40dcdf26e463bab27c4420b3932717598"
+  },
+  {
+   "id": "item_helm",
+   "spec": "dk_unholy",
+   "name": "Visored Helm of Decimation",
+   "state": "In our engine",
+   "commits": [
+    "6af3b8e11f59a05c178578116cb9558c4a346544"
+   ],
+   "date": "2026-12-31",
+   "link": "https://github.com/ArcSim/simc/commit/6af3b8e11f59a05c178578116cb9558c4a346544"
+  },
+  {
+   "id": "item_echo",
+   "spec": "dk_unholy",
+   "name": "Reaping and Critical Overpower",
+   "state": "In our engine",
+   "commits": [
+    "1e62510d6b1e12c2817a7b4a6f7ec04321d6df7a"
+   ],
+   "date": "2026-12-31",
+   "link": "https://github.com/ArcSim/simc/commit/1e62510d6b1e12c2817a7b4a6f7ec04321d6df7a"
+  },
+  {
+   "id": "item_cloak",
+   "spec": "dk_unholy",
+   "name": "Protocloak of Thulian Order",
+   "state": "In our engine",
+   "commits": [
+    "75418ae106aaae88606e6ac99c1af89d926c69a4"
+   ],
+   "date": "2026-12-31",
+   "link": "https://github.com/ArcSim/simc/commit/75418ae106aaae88606e6ac99c1af89d926c69a4"
+  },
+  {
+   "id": "item_forge",
+   "spec": "elemental",
+   "name": "Prototype Pocket Forge",
+   "state": "In our engine",
+   "commits": [
+    "1111eab2fd7b25155e199c2d4dbc6ad46be6450d"
+   ],
+   "date": "2026-12-31",
+   "link": "https://github.com/ArcSim/simc/commit/1111eab2fd7b25155e199c2d4dbc6ad46be6450d"
+  },
+  {
+   "id": "item_echo",
+   "spec": "elemental",
+   "name": "Reaping and Critical Overpower",
+   "state": "In our engine",
+   "commits": [
+    "1e62510d6b1e12c2817a7b4a6f7ec04321d6df7a"
+   ],
+   "date": "2026-12-31",
+   "link": "https://github.com/ArcSim/simc/commit/1e62510d6b1e12c2817a7b4a6f7ec04321d6df7a"
+  },
+  {
+   "id": "item_cloak",
+   "spec": "elemental",
+   "name": "Protocloak of Thulian Order",
+   "state": "In our engine",
+   "commits": [
+    "75418ae106aaae88606e6ac99c1af89d926c69a4"
+   ],
+   "date": "2026-12-31",
+   "link": "https://github.com/ArcSim/simc/commit/75418ae106aaae88606e6ac99c1af89d926c69a4"
+  },
+  {
+   "id": "item_ready",
+   "spec": "elemental",
+   "name": "Readiness",
+   "state": "In our engine",
+   "commits": [
+    "fb21bd565af884e35873cf018a1d2abe44f40f86"
+   ],
+   "date": "2026-12-31",
+   "link": "https://github.com/ArcSim/simc/commit/fb21bd565af884e35873cf018a1d2abe44f40f86"
+  },
+  {
+   "id": "item_comm",
+   "spec": "enhancement",
+   "name": "Cosmic Communicator",
+   "state": "In our engine",
+   "commits": [
+    "01bffde40dcdf26e463bab27c4420b3932717598"
+   ],
+   "date": "2026-12-24",
+   "link": "https://github.com/ArcSim/simc/commit/01bffde40dcdf26e463bab27c4420b3932717598"
+  },
+  {
+   "id": "item_exterm",
+   "spec": "enhancement",
+   "name": "Extermination Authorization",
+   "state": "In our engine",
+   "commits": [
+    "01bffde40dcdf26e463bab27c4420b3932717598"
+   ],
+   "date": "2026-12-24",
+   "link": "https://github.com/ArcSim/simc/commit/01bffde40dcdf26e463bab27c4420b3932717598"
+  },
+  {
+   "id": "item_echo",
+   "spec": "enhancement",
+   "name": "Reaping and Critical Overpower",
+   "state": "In our engine",
+   "commits": [
+    "1e62510d6b1e12c2817a7b4a6f7ec04321d6df7a",
+    "a9e26807714434a85e78b1662dcfc03ab3b9722e"
+   ],
+   "date": "2026-12-31",
+   "link": "https://github.com/ArcSim/simc/commit/a9e26807714434a85e78b1662dcfc03ab3b9722e"
+  },
+  {
+   "id": "item_cloak",
+   "spec": "enhancement",
+   "name": "Protocloak of Thulian Order",
+   "state": "In our engine",
+   "commits": [
+    "75418ae106aaae88606e6ac99c1af89d926c69a4",
+    "a9e26807714434a85e78b1662dcfc03ab3b9722e"
+   ],
+   "date": "2026-12-31",
+   "link": "https://github.com/ArcSim/simc/commit/a9e26807714434a85e78b1662dcfc03ab3b9722e"
+  },
+  {
+   "id": "item_claw",
+   "spec": "feral",
+   "name": "Oblivion's Severed Claw",
+   "state": "In our engine",
+   "commits": [
+    "01bffde40dcdf26e463bab27c4420b3932717598"
+   ],
+   "date": "2026-12-24",
+   "link": "https://github.com/ArcSim/simc/commit/01bffde40dcdf26e463bab27c4420b3932717598"
+  },
+  {
+   "id": "item_comm",
+   "spec": "feral",
+   "name": "Cosmic Communicator",
+   "state": "In our engine",
+   "commits": [
+    "01bffde40dcdf26e463bab27c4420b3932717598"
+   ],
+   "date": "2026-12-24",
+   "link": "https://github.com/ArcSim/simc/commit/01bffde40dcdf26e463bab27c4420b3932717598"
+  },
+  {
+   "id": "item_exterm",
+   "spec": "feral",
+   "name": "Extermination Authorization",
+   "state": "In our engine",
+   "commits": [
+    "01bffde40dcdf26e463bab27c4420b3932717598"
+   ],
+   "date": "2026-12-24",
+   "link": "https://github.com/ArcSim/simc/commit/01bffde40dcdf26e463bab27c4420b3932717598"
+  },
+  {
+   "id": "item_spear",
+   "spec": "fury",
+   "name": "Extirpator's Ruinous Greatspear",
+   "state": "In our engine",
+   "commits": [
+    "f2f2d94f4fa7c1c9c0ab0491c73cccee86f0d4bb"
+   ],
+   "date": "2026-12-31",
+   "link": "https://github.com/ArcSim/simc/commit/f2f2d94f4fa7c1c9c0ab0491c73cccee86f0d4bb"
+  },
+  {
+   "id": "item_titan",
+   "spec": "fury",
+   "name": "Overloaded Titancore",
+   "state": "In our engine",
+   "commits": [
+    "09d1e300808bba266b393226dbca824063798ca0"
+   ],
+   "date": "2026-12-31",
+   "link": "https://github.com/ArcSim/simc/commit/09d1e300808bba266b393226dbca824063798ca0"
+  },
+  {
+   "id": "item_claw",
+   "spec": "fury",
+   "name": "Oblivion's Severed Claw",
+   "state": "In our engine",
+   "commits": [
+    "01bffde40dcdf26e463bab27c4420b3932717598"
+   ],
+   "date": "2026-12-24",
+   "link": "https://github.com/ArcSim/simc/commit/01bffde40dcdf26e463bab27c4420b3932717598"
+  },
+  {
+   "id": "item_exterm",
+   "spec": "fury",
+   "name": "Extermination Authorization",
+   "state": "In our engine",
+   "commits": [
+    "01bffde40dcdf26e463bab27c4420b3932717598"
+   ],
+   "date": "2026-12-24",
+   "link": "https://github.com/ArcSim/simc/commit/01bffde40dcdf26e463bab27c4420b3932717598"
+  },
+  {
+   "id": "item_helm",
+   "spec": "fury",
+   "name": "Visored Helm of Decimation",
+   "state": "In our engine",
+   "commits": [
+    "6af3b8e11f59a05c178578116cb9558c4a346544"
+   ],
+   "date": "2026-12-31",
+   "link": "https://github.com/ArcSim/simc/commit/6af3b8e11f59a05c178578116cb9558c4a346544"
+  },
+  {
+   "id": "item_echo",
+   "spec": "fury",
+   "name": "Reaping and Critical Overpower",
+   "state": "In our engine",
+   "commits": [
+    "1e62510d6b1e12c2817a7b4a6f7ec04321d6df7a"
+   ],
+   "date": "2026-12-31",
+   "link": "https://github.com/ArcSim/simc/commit/1e62510d6b1e12c2817a7b4a6f7ec04321d6df7a"
+  },
+  {
+   "id": "item_cloak",
+   "spec": "fury",
+   "name": "Protocloak of Thulian Order",
+   "state": "In our engine",
+   "commits": [
+    "75418ae106aaae88606e6ac99c1af89d926c69a4"
+   ],
+   "date": "2026-12-31",
+   "link": "https://github.com/ArcSim/simc/commit/75418ae106aaae88606e6ac99c1af89d926c69a4"
+  },
+  {
+   "id": "item_claw",
+   "spec": "havoc",
+   "name": "Oblivion's Severed Claw",
+   "state": "In our engine",
+   "commits": [
+    "01bffde40dcdf26e463bab27c4420b3932717598"
+   ],
+   "date": "2026-12-24",
+   "link": "https://github.com/ArcSim/simc/commit/01bffde40dcdf26e463bab27c4420b3932717598"
+  },
+  {
+   "id": "item_comm",
+   "spec": "havoc",
+   "name": "Cosmic Communicator",
+   "state": "In our engine",
+   "commits": [
+    "01bffde40dcdf26e463bab27c4420b3932717598"
+   ],
+   "date": "2026-12-24",
+   "link": "https://github.com/ArcSim/simc/commit/01bffde40dcdf26e463bab27c4420b3932717598"
+  },
+  {
+   "id": "item_exterm",
+   "spec": "havoc",
+   "name": "Extermination Authorization",
+   "state": "In our engine",
+   "commits": [
+    "01bffde40dcdf26e463bab27c4420b3932717598"
+   ],
+   "date": "2026-12-24",
+   "link": "https://github.com/ArcSim/simc/commit/01bffde40dcdf26e463bab27c4420b3932717598"
+  },
+  {
+   "id": "item_echo",
+   "spec": "havoc",
+   "name": "Reaping and Critical Overpower",
+   "state": "In our engine",
+   "commits": [
+    "1e62510d6b1e12c2817a7b4a6f7ec04321d6df7a"
+   ],
+   "date": "2026-12-31",
+   "link": "https://github.com/ArcSim/simc/commit/1e62510d6b1e12c2817a7b4a6f7ec04321d6df7a"
+  },
+  {
+   "id": "item_claw",
+   "spec": "marksmanship",
+   "name": "Oblivion's Severed Claw",
+   "state": "In our engine",
+   "commits": [
+    "01bffde40dcdf26e463bab27c4420b3932717598"
+   ],
+   "date": "2026-12-24",
+   "link": "https://github.com/ArcSim/simc/commit/01bffde40dcdf26e463bab27c4420b3932717598"
+  },
+  {
+   "id": "item_comm",
+   "spec": "marksmanship",
+   "name": "Cosmic Communicator",
+   "state": "In our engine",
+   "commits": [
+    "01bffde40dcdf26e463bab27c4420b3932717598"
+   ],
+   "date": "2026-12-24",
+   "link": "https://github.com/ArcSim/simc/commit/01bffde40dcdf26e463bab27c4420b3932717598"
+  },
+  {
+   "id": "item_exterm",
+   "spec": "marksmanship",
+   "name": "Extermination Authorization",
+   "state": "In our engine",
+   "commits": [
+    "01bffde40dcdf26e463bab27c4420b3932717598"
+   ],
+   "date": "2026-12-24",
+   "link": "https://github.com/ArcSim/simc/commit/01bffde40dcdf26e463bab27c4420b3932717598"
+  },
+  {
+   "id": "item_echo",
+   "spec": "marksmanship",
+   "name": "Reaping and Critical Overpower",
+   "state": "In our engine",
+   "commits": [
+    "1e62510d6b1e12c2817a7b4a6f7ec04321d6df7a"
+   ],
+   "date": "2026-12-31",
+   "link": "https://github.com/ArcSim/simc/commit/1e62510d6b1e12c2817a7b4a6f7ec04321d6df7a"
+  },
+  {
+   "id": "item_claw",
+   "spec": "outlaw",
+   "name": "Oblivion's Severed Claw",
+   "state": "In our engine",
+   "commits": [
+    "01bffde40dcdf26e463bab27c4420b3932717598"
+   ],
+   "date": "2026-12-24",
+   "link": "https://github.com/ArcSim/simc/commit/01bffde40dcdf26e463bab27c4420b3932717598"
+  },
+  {
+   "id": "item_exterm",
+   "spec": "outlaw",
+   "name": "Extermination Authorization",
+   "state": "In our engine",
+   "commits": [
+    "01bffde40dcdf26e463bab27c4420b3932717598"
+   ],
+   "date": "2026-12-24",
+   "link": "https://github.com/ArcSim/simc/commit/01bffde40dcdf26e463bab27c4420b3932717598"
+  },
+  {
+   "id": "item_spear",
+   "spec": "retribution",
+   "name": "Extirpator's Ruinous Greatspear",
+   "state": "In our engine",
+   "commits": [
+    "f2f2d94f4fa7c1c9c0ab0491c73cccee86f0d4bb"
+   ],
+   "date": "2026-12-31",
+   "link": "https://github.com/ArcSim/simc/commit/f2f2d94f4fa7c1c9c0ab0491c73cccee86f0d4bb"
+  },
+  {
+   "id": "item_titan",
+   "spec": "retribution",
+   "name": "Overloaded Titancore",
+   "state": "In our engine",
+   "commits": [
+    "09d1e300808bba266b393226dbca824063798ca0"
+   ],
+   "date": "2026-12-31",
+   "link": "https://github.com/ArcSim/simc/commit/09d1e300808bba266b393226dbca824063798ca0"
+  },
+  {
+   "id": "item_exterm",
+   "spec": "retribution",
+   "name": "Extermination Authorization",
+   "state": "In our engine",
+   "commits": [
+    "01bffde40dcdf26e463bab27c4420b3932717598"
+   ],
+   "date": "2026-12-24",
+   "link": "https://github.com/ArcSim/simc/commit/01bffde40dcdf26e463bab27c4420b3932717598"
+  },
+  {
+   "id": "item_helm",
+   "spec": "retribution",
+   "name": "Visored Helm of Decimation",
+   "state": "In our engine",
+   "commits": [
+    "6af3b8e11f59a05c178578116cb9558c4a346544"
+   ],
+   "date": "2026-12-31",
+   "link": "https://github.com/ArcSim/simc/commit/6af3b8e11f59a05c178578116cb9558c4a346544"
+  },
+  {
+   "id": "item_echo",
+   "spec": "shadow",
+   "name": "Reaping and Critical Overpower",
+   "state": "In our engine",
+   "commits": [
+    "1e62510d6b1e12c2817a7b4a6f7ec04321d6df7a"
+   ],
+   "date": "2026-12-31",
+   "link": "https://github.com/ArcSim/simc/commit/1e62510d6b1e12c2817a7b4a6f7ec04321d6df7a"
+  },
+  {
+   "id": "item_cloak",
+   "spec": "shadow",
+   "name": "Protocloak of Thulian Order",
+   "state": "In our engine",
+   "commits": [
+    "75418ae106aaae88606e6ac99c1af89d926c69a4"
+   ],
+   "date": "2026-12-31",
+   "link": "https://github.com/ArcSim/simc/commit/75418ae106aaae88606e6ac99c1af89d926c69a4"
+  },
+  {
+   "id": "item_claw",
+   "spec": "subtlety",
+   "name": "Oblivion's Severed Claw",
+   "state": "In our engine",
+   "commits": [
+    "01bffde40dcdf26e463bab27c4420b3932717598"
+   ],
+   "date": "2026-12-24",
+   "link": "https://github.com/ArcSim/simc/commit/01bffde40dcdf26e463bab27c4420b3932717598"
+  },
+  {
+   "id": "item_exterm",
+   "spec": "subtlety",
+   "name": "Extermination Authorization",
+   "state": "In our engine",
+   "commits": [
+    "01bffde40dcdf26e463bab27c4420b3932717598"
+   ],
+   "date": "2026-12-24",
+   "link": "https://github.com/ArcSim/simc/commit/01bffde40dcdf26e463bab27c4420b3932717598"
+  },
+  {
+   "id": "item_spear",
+   "spec": "survival",
+   "name": "Extirpator's Ruinous Greatspear",
+   "state": "In our engine",
+   "commits": [
+    "f2f2d94f4fa7c1c9c0ab0491c73cccee86f0d4bb"
+   ],
+   "date": "2026-12-31",
+   "link": "https://github.com/ArcSim/simc/commit/f2f2d94f4fa7c1c9c0ab0491c73cccee86f0d4bb"
+  },
+  {
+   "id": "item_claw",
+   "spec": "survival",
+   "name": "Oblivion's Severed Claw",
+   "state": "In our engine",
+   "commits": [
+    "01bffde40dcdf26e463bab27c4420b3932717598"
+   ],
+   "date": "2026-12-24",
+   "link": "https://github.com/ArcSim/simc/commit/01bffde40dcdf26e463bab27c4420b3932717598"
+  },
+  {
+   "id": "item_exterm",
+   "spec": "survival",
+   "name": "Extermination Authorization",
+   "state": "In our engine",
+   "commits": [
+    "01bffde40dcdf26e463bab27c4420b3932717598"
+   ],
+   "date": "2026-12-24",
+   "link": "https://github.com/ArcSim/simc/commit/01bffde40dcdf26e463bab27c4420b3932717598"
+  },
+  {
+   "id": "item_spear",
+   "spec": "windwalker",
+   "name": "Extirpator's Ruinous Greatspear",
+   "state": "In our engine",
+   "commits": [
+    "f2f2d94f4fa7c1c9c0ab0491c73cccee86f0d4bb"
+   ],
+   "date": "2026-12-31",
+   "link": "https://github.com/ArcSim/simc/commit/f2f2d94f4fa7c1c9c0ab0491c73cccee86f0d4bb"
+  },
+  {
+   "id": "item_claw",
+   "spec": "windwalker",
+   "name": "Oblivion's Severed Claw",
+   "state": "In our engine",
+   "commits": [
+    "01bffde40dcdf26e463bab27c4420b3932717598"
+   ],
+   "date": "2026-12-24",
+   "link": "https://github.com/ArcSim/simc/commit/01bffde40dcdf26e463bab27c4420b3932717598"
+  },
+  {
+   "id": "item_comm",
+   "spec": "windwalker",
+   "name": "Cosmic Communicator",
+   "state": "In our engine",
+   "commits": [
+    "01bffde40dcdf26e463bab27c4420b3932717598"
+   ],
+   "date": "2026-12-24",
+   "link": "https://github.com/ArcSim/simc/commit/01bffde40dcdf26e463bab27c4420b3932717598"
+  },
+  {
+   "id": "item_exterm",
+   "spec": "windwalker",
+   "name": "Extermination Authorization",
+   "state": "In our engine",
+   "commits": [
+    "01bffde40dcdf26e463bab27c4420b3932717598"
+   ],
+   "date": "2026-12-24",
+   "link": "https://github.com/ArcSim/simc/commit/01bffde40dcdf26e463bab27c4420b3932717598"
   }
  ]
 }
