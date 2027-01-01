@@ -1,5 +1,19 @@
 # SimC Lab changelog
 
+## Dec 31, 2026 (second update)
+
+- **Enhancement Guide, Rotation:** the damage numbers are off the list. Steps with a small i show the number in there now.
+- **Enhancement Guide, Mistakes:** the Stormstrike before Lava Lash line is gone for Stormbringer. On one target the order makes no difference, as
+  long as you press Lava Lash at least every 3.5 seconds. The waiting for 10 stacks lines now say when it counts: outside Doom Winds and
+  Ascendance.
+- **SimC vs In-Game:** SimC fixed both Lightning Strikes mistakes on Dec 31, so both cards are grey now. That makes the gap to SimC smaller:
+  Stormbringer +23.1% on one target (was +26.9%) and +21.2% on six (was +24.4%), Totemic +5.5% on one target (was +6.5%).
+- **Devourer:** SimC fixed The Hunt, which was missing 30% damage. On Live data it is 1.3% higher on one target and 2.0% higher on six. On 12.2 data
+  it stays the same, because SimC Lab had that fix already.
+- **Subtlety:** SimC changed when the shadow clones' hits land. On Live data it is about 0.2% lower on one and on six targets. On 12.2 data it stays the
+  same.
+- **Enhancement's** numbers stay the same, and so does every other spec.
+
 ## Dec 31, 2026
 
 - **Assassination has SimC's new Season 3 rotation** on 12.2 data. It runs when you paste a character without a rotation. With Season 3 4pc, Fatebound

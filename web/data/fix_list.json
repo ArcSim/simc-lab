@@ -1,7 +1,7 @@
 {
- "engine": "3e60038815252674804ef3e7b3998f8ff1a86b4a",
+ "engine": "a6524477a1aeec4b006ef10f4f1ca82268cf3d68",
  "branch": "arc-simc",
- "simc": "d4ffca7b9645560ae4761b4be9b30811b80aa9d8",
+ "simc": "bb9be47e9f7eebabcbf0b750f07010b83f9c639d",
  "simc_date": "2026-12-31",
  "measured": {
   "enhancement": {
@@ -47,9 +47,9 @@
    "patch": "12.2 PTR, build 71601"
   },
   "devourer": {
-   "name": "SimC 1210-01 (Dec 28)",
-   "commit": "18c3378f0",
-   "date": "Dec 28, 2026",
+   "name": "SimC 1210-01 (Dec 31)",
+   "commit": "b69b41361",
+   "date": "Dec 31, 2026",
    "patch": "12.2 PTR, build 71601"
   },
   "arms": {
@@ -77,9 +77,9 @@
    "patch": "12.2 PTR, build 71601"
   },
   "subtlety": {
-   "name": "SimC 1210-01 (Dec 30)",
-   "commit": "d18d668e8",
-   "date": "Dec 30, 2026",
+   "name": "SimC 1210-01 (Dec 31)",
+   "commit": "14fbcbde8",
+   "date": "Dec 31, 2026",
    "patch": "12.2 PTR, build 71601"
   },
   "arcane": {
@@ -211,12 +211,11 @@
    "id": "ls",
    "spec": "enhancement",
    "name": "Lightning Strikes",
-   "state": "In our engine",
-   "commits": [
-    "ff7de104c54b9c5d9821d8182773247a27cef2ed"
-   ],
-   "date": "2026-12-10",
-   "link": "https://github.com/ArcSim/simc/commit/ff7de104c54b9c5d9821d8182773247a27cef2ed"
+   "state": "Fixed by SimC",
+   "commits": [],
+   "date": "Dec 31",
+   "simc": "31a9c83c0",
+   "link": "https://github.com/simulationcraft/simc/commit/31a9c83c0"
   },
   {
    "id": "rl",
@@ -243,12 +242,11 @@
    "id": "ls_repeat",
    "spec": "enhancement",
    "name": "Lightning Strikes on repeats",
-   "state": "In our engine",
-   "commits": [
-    "a83515074cb11a322a88134fe56ddce846000ce5"
-   ],
-   "date": "2026-12-28",
-   "link": "https://github.com/ArcSim/simc/commit/a83515074cb11a322a88134fe56ddce846000ce5"
+   "state": "Fixed by SimC",
+   "commits": [],
+   "date": "Dec 31",
+   "simc": "31a9c83c0",
+   "link": "https://github.com/simulationcraft/simc/commit/31a9c83c0"
   },
   {
    "id": "tm",
@@ -919,12 +917,11 @@
    "id": "dev_hunt",
    "spec": "devourer",
    "name": "The Hunt",
-   "state": "In our engine",
-   "commits": [
-    "820eefe7ac9eaeff14f0904336d05dd3dcc527f6"
-   ],
-   "date": "2026-12-30",
-   "link": "https://github.com/ArcSim/simc/commit/820eefe7ac9eaeff14f0904336d05dd3dcc527f6"
+   "state": "Fixed by SimC",
+   "commits": [],
+   "date": "Dec 31",
+   "simc": "b69b41361",
+   "link": "https://github.com/simulationcraft/simc/commit/b69b41361"
   },
   {
    "id": "dev_hbf",
@@ -1448,13 +1445,13 @@
   {
    "id": "sub_land",
    "spec": "subtlety",
-   "name": "Lashe Macabre after shadow clones",
+   "name": "Lashe Macabre from the Ancient Arts clone",
    "state": "In our engine",
    "commits": [
-    "29270020b1a300dce9e3852a552507ef3a790b94"
+    "f44cdf0a093d525a71576146b94cd2490f6e792c"
    ],
-   "date": "2026-12-29",
-   "link": "https://github.com/ArcSim/simc/commit/29270020b1a300dce9e3852a552507ef3a790b94"
+   "date": "2026-12-31",
+   "link": "https://github.com/ArcSim/simc/commit/f44cdf0a093d525a71576146b94cd2490f6e792c"
   },
   {
    "id": "sub_void",
@@ -1520,12 +1517,11 @@
    "id": "sub_sbp",
    "spec": "subtlety",
    "name": "Shadow Blades on Plague hits",
-   "state": "In our engine",
-   "commits": [
-    "e73588d5eed4ea7c97f3d0c1468804ec27384e1e"
-   ],
-   "date": "2026-12-29",
-   "link": "https://github.com/ArcSim/simc/commit/e73588d5eed4ea7c97f3d0c1468804ec27384e1e"
+   "state": "Fixed by SimC",
+   "commits": [],
+   "date": "Dec 31",
+   "simc": "14fbcbde8",
+   "link": "https://github.com/simulationcraft/simc/commit/14fbcbde8"
   },
   {
    "id": "sub_ls",
@@ -1573,12 +1569,10 @@
    "spec": "arcane",
    "name": "Touch of the Magi",
    "state": "Fixed by SimC",
-   "commits": [
-    "efea32b2ad88c59b1bc9143031c0247436c8a626"
-   ],
+   "commits": [],
    "date": "Dec 31",
-   "link": "https://github.com/simulationcraft/simc/commit/329aaf2d3",
-   "simc": "329aaf2d3"
+   "simc": "329aaf2d3",
+   "link": "https://github.com/simulationcraft/simc/commit/329aaf2d3"
   },
   {
    "id": "orb_cc",
@@ -1682,12 +1676,11 @@
    "id": "ci_six",
    "spec": "arcane",
    "name": "Controlled Instincts",
-   "state": "In our engine",
-   "commits": [
-    "ad87e019d1752d48aa20f4ae634af7ff891b4f68"
-   ],
-   "date": "2026-12-27",
-   "link": "https://github.com/ArcSim/simc/commit/ad87e019d1752d48aa20f4ae634af7ff891b4f68"
+   "state": "Fixed by SimC",
+   "commits": [],
+   "date": "Dec 31",
+   "simc": "0f0fd4935",
+   "link": "https://github.com/simulationcraft/simc/commit/0f0fd4935"
   },
   {
    "id": "burnout",
@@ -1863,12 +1856,11 @@
    "id": "comet_icd",
    "spec": "frost",
    "name": "Season 3 set: the comets",
-   "state": "In our engine",
-   "commits": [
-    "ea27917d3e64c0dada0543668def8d57d922890b"
-   ],
-   "date": "2026-12-28",
-   "link": "https://github.com/ArcSim/simc/commit/ea27917d3e64c0dada0543668def8d57d922890b"
+   "state": "Fixed by SimC",
+   "commits": [],
+   "date": "Dec 31",
+   "simc": "7dc5dd92d",
+   "link": "https://github.com/simulationcraft/simc/commit/7dc5dd92d"
   },
   {
    "id": "frost_oe",
@@ -1894,12 +1886,11 @@
    "id": "frost_ci",
    "spec": "frost",
    "name": "Controlled Instincts",
-   "state": "In our engine",
-   "commits": [
-    "ad87e019d1752d48aa20f4ae634af7ff891b4f68"
-   ],
-   "date": "2026-12-27",
-   "link": "https://github.com/ArcSim/simc/commit/ad87e019d1752d48aa20f4ae634af7ff891b4f68"
+   "state": "Fixed by SimC",
+   "commits": [],
+   "date": "Dec 31",
+   "simc": "0f0fd4935",
+   "link": "https://github.com/simulationcraft/simc/commit/0f0fd4935"
   },
   {
    "id": "gass8",
